@@ -122,6 +122,15 @@ table.list td.r,table.list th.r{text-align:right}
 
 /* Aula */
 .free-strip{display:flex;gap:8px;flex-wrap:wrap}
+.week{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:10px;overflow-x:auto;padding-bottom:4px}
+.wday{background:var(--surface);border:1px solid var(--border,#eee3d6);border-radius:14px;padding:12px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px}
+.wd{font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:13px;color:var(--accent-strong);padding-bottom:6px;border-bottom:1px solid var(--surface-2)}
+.wslot{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:var(--surface-2)}
+.wslot .wh{font-weight:600;font-size:14px}
+.wslot .wl{font-size:13px;font-weight:500}
+.wslot.ok{background:#e6f3ea}.wslot.ok .wl{color:#2f7a48}
+.wslot.warn{background:#fbf0dc}.wslot.warn .wl{color:#9a6a12}
+.wslot.full{opacity:.55}.wslot.full .wl{color:var(--muted)}
 .turnos{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .turno{padding:14px;display:flex;flex-direction:column;gap:10px}
 .turno.off{opacity:.55}
@@ -160,7 +169,12 @@ table.list td.r,table.list th.r{text-align:right}
 .cart-items{display:flex;flex-direction:column;gap:8px;margin:12px 0}
 .ci{display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding:8px 10px;background:var(--surface-2);border-radius:10px}
 .ci .qty{display:flex;align-items:center;gap:4px}
-.ci .qty input{width:64px;padding:5px 6px;text-align:center}
+.ci .qty input{width:52px;padding:5px 6px;text-align:center}
+.ci .stp{width:30px;height:30px;border-radius:8px;border:1px solid var(--border,#e6dccf);background:var(--surface);font-size:17px;line-height:1;cursor:pointer;color:var(--accent-strong);font-weight:600}
+.ci .stp:hover{background:var(--accent);color:#fff}
+.stock{display:inline-block;margin-top:4px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:#e6f3ea;color:#2f7a48}
+.stock.low{background:#fbf0dc;color:#9a6a12}
+.stock.out{background:#f6e1e1;color:#a33}
 .ci .pz input{width:110px;padding:5px 8px;text-align:right}
 .totals{border-top:1px dashed var(--line);padding-top:10px;margin-top:6px;display:flex;flex-direction:column;gap:4px}
 .totals div{display:flex;justify-content:space-between}
@@ -369,7 +383,7 @@ function renderAula(){
   </div>
   <div class="section">
     <div class="section-head"><h3>Dónde hay lugar</h3></div>
-    <div class="free-strip">${conLugar.length? conLugar.map(t=>`<span class="pill ${libres(t)>=3?"ok":"warn"}">${esc(turnoCorto(t))} · ${libres(t)} ${libres(t)===1?"lugar":"lugares"}</span>`).join("") : `<span class="muted">No hay lugares libres en los turnos activos.</span>`}</div>
+    ${activos.length?`<div class="week">${[...new Set(activos.map(t=>t.dia_orden))].sort((a,b)=>a-b).map(o=>{const ts=activos.filter(t=>t.dia_orden===o); return `<div class="wday"><div class="wd">${esc(ts[0].dia)}</div>${ts.map(t=>{const l=libres(t); return `<div class="wslot ${l===0?"full":l>=3?"ok":"warn"}"><span class="wh">${t.hora_desde} a ${t.hora_hasta} hs</span><span class="wl">${l===0?"Completo":l+" "+(l===1?"lugar":"lugares")}</span></div>`;}).join("")}</div>`;}).join("")}</div>`:`<span class="muted">No hay turnos activos.</span>`}
   </div>
   <div class="section">
     <div class="section-head"><h3>Turnos</h3><button class="btn sm" id="btnTurno">+ Nuevo turno</button></div>
@@ -773,15 +787,21 @@ function renderCatalog(){
     <div class="ph" style="background:${colorFor(p.nombre+(p.variante||""))}">${p.foto&&/^fotos\/[\w.-]+$/.test(p.foto)?`<img src="${esc(p.foto)}" alt="" loading="lazy">`:esc(initials(p.nombre))}<button class="edit" data-edit="${p.id}">Editar</button></div>
     <div class="bd"><span class="nm">${esc(p.nombre)}</span>${p.variante?`<span class="vr">${esc(p.variante.length>60?p.variante.slice(0,58)+"…":p.variante)}</span>`:""}
     <div class="pr"><b class="num">${p.precio!=null?money(p.precio):`<span class="muted" style="font-weight:500">Sin precio</span>`}</b><span class="small muted">${p.unidad==="metro"?"x metro":""}</span></div>
-    <div class="small muted">${!p.activo?"No a la venta":p.stock!=null?`Stock: ${Number(p.stock).toLocaleString("es-AR")}${p.unidad==="metro"?" m":""}`:""}</div></div>
+    ${!p.activo?`<div class="small muted">No a la venta</div>`:p.stock!=null?`<span class="stock ${Number(p.stock)<=0?"out":Number(p.stock)<=1?"low":""}">${Number(p.stock)<=0?"Sin stock":`Quedan ${Number(p.stock).toLocaleString("es-AR")}${p.unidad==="metro"?" m":p.stock==1?" unidad":" unidades"}`}</span>`:""}</div>
   </div>`).join("");
   box.querySelectorAll("[data-edit]").forEach(b=>b.onclick=e=>{e.stopPropagation(); dlgProducto(D.productos.find(p=>p.id===+b.dataset.edit));});
   box.querySelectorAll("[data-add]").forEach(c=>{ const add=()=>addToCart(D.productos.find(p=>p.id===+c.dataset.add)); c.onclick=add; c.onkeydown=e=>{ if(e.key==="Enter") add(); }; });
 }
+function setCant(k,v){
+  const it=UI.cart[k], p=D.productos.find(x=>x.id===it.producto_id);
+  if(p && p.stock!=null && v>Number(p.stock)){ v=Number(p.stock); toast(`Solo quedan ${Number(p.stock).toLocaleString("es-AR")}${p.unidad==="metro"?" m":""} de ese producto`, true); }
+  it.cantidad=Math.round(v*100)/100;
+}
 function addToCart(p){
   if(!p.activo){ toast("Ese producto está marcado como no a la venta", true); return; }
   const it=UI.cart.find(i=>i.producto_id===p.id);
-  if(it) it.cantidad+=1; else UI.cart.push({producto_id:p.id, nombre:p.nombre+(p.variante&&p.variante.length<40?" · "+p.variante:""), unidad:p.unidad, cantidad:1, precio:p.precio??0, costo:p.costo??null});
+  if(p.stock!=null && Number(p.stock)<=0){ toast("No queda stock de ese producto", true); return; }
+  if(it){ setCant(UI.cart.indexOf(it), it.cantidad+1); renderCart(); return; } else UI.cart.push({producto_id:p.id, nombre:p.nombre+(p.variante&&p.variante.length<40?" · "+p.variante:""), unidad:p.unidad, cantidad:1, precio:p.precio??0, costo:p.costo??null});
   renderCart();
 }
 function renderCart(){
@@ -790,7 +810,7 @@ function renderCart(){
   box.innerHTML=`<h3>Nueva venta</h3>
     ${UI.cart.length?`<div class="cart-items">${UI.cart.map((i,k)=>`<div class="ci">
       <span style="font-weight:500">${esc(i.nombre)}</span><button class="icon-btn" data-rm="${k}" aria-label="Quitar">✕</button>
-      <span class="qty"><input data-q="${k}" inputmode="decimal" value="${i.cantidad}" aria-label="Cantidad"><span class="small muted">${i.unidad==="metro"?"m":"u."}</span></span>
+      <span class="qty"><button type="button" class="stp" data-dec="${k}" aria-label="Menos">−</button><input data-q="${k}" inputmode="decimal" value="${i.cantidad}" aria-label="Cantidad"><button type="button" class="stp" data-inc="${k}" aria-label="Más">+</button><span class="small muted">${i.unidad==="metro"?"m":"u."}</span></span>
       <span class="pz"><input data-p="${k}" inputmode="numeric" value="${i.precio}" aria-label="Precio"></span>
     </div>`).join("")}</div>`:`<p class="small muted">Tocá un producto del catálogo para sumarlo.</p>`}
     <div class="grid">
@@ -804,7 +824,9 @@ function renderCart(){
     </div>
     <button class="btn primary" id="vGuardar" style="width:100%;justify-content:center;margin-top:12px;padding:11px" ${UI.cart.length?"":"disabled"}>Registrar venta</button>`;
   box.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{UI.cart.splice(+b.dataset.rm,1); renderCart();});
-  box.querySelectorAll("[data-q]").forEach(i=>i.onchange=()=>{ const v=num(i.value); if(v>0) UI.cart[+i.dataset.q].cantidad=v; renderCart(); });
+  box.querySelectorAll("[data-q]").forEach(i=>i.onchange=()=>{ const v=num(i.value); if(v>0) setCant(+i.dataset.q,v); renderCart(); });
+  box.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>{ const it=UI.cart[+b.dataset.inc]; setCant(+b.dataset.inc, it.cantidad+1); renderCart(); });
+  box.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{ const k=+b.dataset.dec, it=UI.cart[k]; if(it.cantidad-1<=0) UI.cart.splice(k,1); else it.cantidad=Math.round((it.cantidad-1)*100)/100; renderCart(); });
   box.querySelectorAll("[data-p]").forEach(i=>i.onchange=()=>{ const v=num(i.value); if(v!=null) UI.cart[+i.dataset.p].precio=v; renderCart(); });
   $("#canal").onchange=e=>{UI.canal=e.target.value; renderCart();};
   $("#vGuardar").onclick=async()=>{
