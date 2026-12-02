@@ -152,6 +152,27 @@ table.list td.r,table.list th.r{text-align:right}
 .espera{display:flex;flex-direction:column;gap:8px}
 .esp{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-left:4px solid var(--accent);flex-wrap:wrap}
 .esp-acc{display:flex;gap:6px;flex-wrap:wrap}
+.qpay{display:inline-flex;align-items:center;gap:6px;margin-right:6px;flex-wrap:wrap;justify-content:flex-end}
+.qlab{margin-right:2px}
+.qbtn{border:1px solid var(--accent);background:var(--surface);color:var(--accent-strong);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.qbtn:hover{background:var(--accent);color:#fff}
+.qbtn.ghost{border-color:var(--border,#e6dccf);color:var(--muted);font-weight:500}
+.qbtn:disabled{opacity:.5;cursor:wait}
+.qrow td{background:#f8f2fc}
+@media (max-width:700px){
+  #cuotasTabla thead{display:none}
+  #cuotasTabla, #cuotasTabla tbody{display:block}
+  #cuotasTabla tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:10px 12px;border-bottom:1px solid var(--surface-2)}
+  #cuotasTabla td{display:block;border:0;padding:0}
+  #cuotasTabla td:first-child{flex:1 1 60%}
+  #cuotasTabla td.r{white-space:normal!important;flex:1 1 100%;text-align:left}
+  #cuotasTabla .qpay{justify-content:flex-start;margin:4px 0}
+  #cuotasTabla .qrow td{flex:1 1 100%}
+  .qform{justify-content:flex-start}
+}
+.qform{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end;padding:4px 0}
+.qform label{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:500}
+.qform input{width:110px;padding:6px 8px;text-align:right}
 .horas-list{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
 .wslot.ok{background:#e6f3ea}.wslot.ok .wl{color:#2f7a48}
 .wslot.warn{background:#fbf0dc}.wslot.warn .wl{color:#9a6a12}
@@ -717,7 +738,7 @@ function renderAdmin(){
         const medios=[...new Set(ps.map(p=>p.medio).filter(x=>x&&x!=="Planilla"))].join(" + ");
         return `<tr data-n="${esc(a.nombre.toLowerCase())}"><td><button class="linklike" data-ver="${a.id}"><b>${esc(a.nombre)}</b></button>${a.whatsapp?`<div class="small muted">${esc(a.whatsapp)}</div>`:""}</td><td class="small">${esc(turnosDe(a.id).map(turnoCorto).join(", ")||"—")}</td><td class="r num">${money(a.precio_mensual)}</td>
         <td>${!ps.length?`<span class="pill warn">Pendiente</span>`: fl>0?`<span class="pill warn">Pagó ${money(tot)} · falta ${money(fl)}</span>`:`<span class="pill ok">Pagó ${money(tot)}</span>`}${medios?` <span class="small muted">${esc(medios)}</span>`:""}</td>
-        <td class="r" style="white-space:nowrap">${ps.length?`<button class="btn sm ghost" data-pagos="${a.id}">Editar pago</button>`:""}${fl>0||!ps.length?`<button class="btn sm primary" data-pagar="${a.id}">${ps.length?"Completar":"Registrar pago"}</button>`:""}<button class="icon-btn" data-ver="${a.id}" title="Editar alumna" aria-label="Editar alumna">✎</button></td></tr>`;}).join("") || `<tr><td colspan="5" class="empty">No hay alumnas para mostrar.</td></tr>`}
+        <td class="r" style="white-space:nowrap">${fl>0||!ps.length?`<span class="qpay"><span class="small muted qlab">${ps.length?`Completar ${money(fl)}`:"Pagó con"}</span><button class="qbtn" data-qpay="${a.id}" data-medio="Efectivo" title="Marcar ${money(fl||a.precio_mensual)} en efectivo">💵 Efectivo</button><button class="qbtn" data-qpay="${a.id}" data-medio="Transferencia" title="Marcar ${money(fl||a.precio_mensual)} por transferencia">🏦 Transferencia</button><button class="qbtn ghost" data-qpart="${a.id}">Una parte / mixto</button></span>`:""}${ps.length?`<button class="btn sm ghost" data-pagos="${a.id}">Editar pago</button>`:""}<button class="icon-btn" data-ver="${a.id}" title="Editar alumna" aria-label="Editar alumna">✎</button></td></tr>`;}).join("") || `<tr><td colspan="5" class="empty">No hay alumnas para mostrar.</td></tr>`}
     </tbody></table></div>
     <div style="text-align:center;margin-top:8px"><button class="btn sm" id="cuotasExp">${UI.cuotasOpen?"Achicar lista":"Expandir lista"}</button></div>
   </div>
@@ -781,6 +802,32 @@ function renderAdmin(){
   $("#mNext").onclick=()=>{UI.mes=mesMas(UI.mes,1);renderAdmin();};
   $("#cuotaQ").oninput=e=>{ const q=e.target.value.toLowerCase(); el.querySelectorAll("#cuotasTabla tbody tr[data-n]").forEach(tr=>tr.classList.toggle("hidden", !tr.dataset.n.includes(q))); };
   el.querySelectorAll("[data-pagar]").forEach(b=>b.onclick=()=>dlgPago(alumnaById(+b.dataset.pagar), m));
+  const faltaDe=a=>{ const ya=pg.filter(p=>p.alumna_id===a.id && p.concepto!=="reserva").reduce((s,p)=>s+Number(p.monto),0); return Math.max(0,Number(a.precio_mensual||0)-ya); };
+  const guardarPago=async(a,filas,btns)=>{ btns.forEach(x=>x.disabled=true);
+    try{ await run(sb.from("pagos").insert(filas.map(f=>({alumna_id:a.id, mes:m, fecha:m===hoy().slice(0,7)?hoy():m+"-01", concepto:"cuota", ...f}))));
+      if(a.estado==="reserva") await run(sb.from("alumnas").update({estado:"activa"}).eq("id",a.id));
+      toast(`Pago de ${a.nombre.split(" ")[0]} anotado: ${filas.map(f=>money(f.monto)+" "+f.medio.toLowerCase()).join(" + ")}`); refresh();
+    }catch(e){ btns.forEach(x=>x.disabled=false); } };
+  el.querySelectorAll("[data-qpay]").forEach(b=>b.onclick=()=>{ const a=alumnaById(+b.dataset.qpay); const monto=faltaDe(a);
+    if(!monto){ dlgPago(a,m); return; }
+    guardarPago(a,[{monto, medio:b.dataset.medio}], [...b.parentNode.querySelectorAll("button")]); });
+  el.querySelectorAll("[data-qpart]").forEach(b=>b.onclick=()=>{ const a=alumnaById(+b.dataset.qpart), tr=b.closest("tr");
+    const ex=tr.nextElementSibling; if(ex && ex.classList.contains("qrow")){ ex.remove(); return; }
+    const nt=document.createElement("tr"); nt.className="qrow";
+    nt.innerHTML=`<td colspan="5"><div class="qform"><span class="small muted">¿Cuánto pagó ${esc(a.nombre.split(" ")[0])}? (falta ${money(faltaDe(a))})</span>
+      <label>💵 Efectivo $ <input inputmode="numeric" class="qef" placeholder="0"></label>
+      <label>🏦 Transferencia $ <input inputmode="numeric" class="qtr" placeholder="0"></label>
+      <span class="qsum small muted"></span>
+      <button class="btn sm primary qok">Anotar pago</button><button class="btn sm ghost qx">Cancelar</button></div></td>`;
+    tr.after(nt); const ef=nt.querySelector(".qef"), trf=nt.querySelector(".qtr"), sum=nt.querySelector(".qsum");
+    const calc=()=>{ const t=(num(ef.value)||0)+(num(trf.value)||0), f=faltaDe(a)-t; sum.textContent=t?`Total ${money(t)}${f>0?` · queda debiendo ${money(f)}`:f<0?` · pagó ${money(-f)} de más`:" · completa la cuota"}`:""; };
+    ef.oninput=trf.oninput=calc; ef.focus();
+    nt.querySelector(".qx").onclick=()=>nt.remove();
+    const ok=()=>{ const filas=[]; const e1=num(ef.value)||0, t1=num(trf.value)||0;
+      if(e1>0) filas.push({monto:e1, medio:"Efectivo"}); if(t1>0) filas.push({monto:t1, medio:"Transferencia"});
+      if(!filas.length){ toast("Poné cuánto pagó en efectivo y/o transferencia", true); return; }
+      guardarPago(a,filas,[...nt.querySelectorAll("button")]); };
+    nt.querySelector(".qok").onclick=ok; [ef,trf].forEach(i=>i.onkeydown=e=>{ if(e.key==="Enter") ok(); }); });
   el.querySelectorAll("[data-pagos]").forEach(b=>b.onclick=()=>dlgPagosMes(alumnaById(+b.dataset.pagos), m));
   $("#fDia").onchange=e=>{UI.fDia=e.target.value; UI.fTurno=""; renderAdmin();};
   $("#fTurno").onchange=e=>{UI.fTurno=e.target.value; renderAdmin();};
