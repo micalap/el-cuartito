@@ -149,6 +149,9 @@ table.list td.r,table.list th.r{text-align:right}
 .dash{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
 @media (max-width:800px){.dash{grid-template-columns:1fr}}
 .dash .lab{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.dash .val{font-size:26px;font-weight:700;margin:4px 0}
+.espera{display:flex;flex-direction:column;gap:8px}
+.esp{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-left:4px solid var(--accent);flex-wrap:wrap}
+.esp-acc{display:flex;gap:6px;flex-wrap:wrap}
 .horas-list{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
 .wslot.ok{background:#e6f3ea}.wslot.ok .wl{color:#2f7a48}
 .wslot.warn{background:#fbf0dc}.wslot.warn .wl{color:#9a6a12}
@@ -299,7 +302,7 @@ function initials(s){ return String(s||"?").split(/\s+/).filter(Boolean).slice(0
 
 // ====== Datos ======
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-const D = {turnos:[],alumnas:[],inscripciones:[],pagos:[],movimientos:[],productos:[],ventas:[],parametros:[]};
+const D = {turnos:[],alumnas:[],inscripciones:[],pagos:[],movimientos:[],productos:[],ventas:[],parametros:[],solicitudes:[]};
 const PROFES=["Caro","Graciela"];
 const param=k=>(D.parametros.find(p=>p.clave===k)||{}).valor;
 const UI = { fDia:"", fTurno:"", alTurno:"", tab: "aula", mes: hoy().slice(0,7), cart: [], canal: "Efectivo", prodQ: "", prodCat: "Todas", alQ: "", alFiltro: "activas", ventasMes: hoy().slice(0,7), mkView: "productos" };
@@ -407,6 +410,7 @@ function renderAula(){
       <div class="card kpi"><div class="lab">Reservas</div><div class="val num">${nRes}</div><div class="sub">pagaron la seña, falta empezar</div></div>
     </div>
   </div>
+  ${salaEspera()}
   <div class="section">
     <div class="section-head"><h3>Dónde hay lugar</h3></div>
     ${activos.length?`<div class="week">${[...new Set(activos.map(t=>t.dia_orden))].sort((a,b)=>a-b).map(o=>{const ts=activos.filter(t=>t.dia_orden===o); return `<div class="wday"><div class="wd">${esc(ts[0].dia)}</div>${ts.map(t=>{const l=libres(t); return `<div class="wslot ${l===0?"full":l>=3?"ok":"warn"}"><span class="wh">${t.hora_desde} a ${t.hora_hasta} hs</span>${t.profe?`<span class="wp">${esc(t.profe)}</span>`:""}<span class="wl">${l===0?"Completo":l+" "+(l===1?"lugar":"lugares")}</span></div>`;}).join("")}</div>`;}).join("")}</div>`:`<span class="muted">No hay turnos activos.</span>`}
@@ -430,6 +434,11 @@ function renderAula(){
   </div>`;
   renderAlumnasTabla();
   $("#btnReserva").onclick=()=>dlgReserva();
+  el.querySelectorAll("[data-acept]").forEach(b=>b.onclick=()=>dlgReserva(D.solicitudes.find(x=>x.id===+b.dataset.acept)));
+  el.querySelectorAll("[data-desc]").forEach(b=>b.onclick=async()=>{ const x=D.solicitudes.find(y=>y.id===+b.dataset.desc); if(!confirm(`¿Descartar la solicitud de ${x.nombre||"esta persona"}? No se borra, queda en el historial.`)) return; try{ await run(sb.from("solicitudes").update({estado:"descartada"}).eq("id",x.id),"Solicitud descartada"); refresh(); }catch(e){} });
+  el.querySelectorAll("[data-resp]").forEach(b=>b.onclick=()=>{ const x=D.solicitudes.find(y=>y.id===+b.dataset.resp);
+    openDialog({title:x.nombre||"Respuestas", body:`<table class="list"><tbody>${Object.entries(x.datos||{}).filter(([k,v])=>v!==""&&v!=null).map(([k,v])=>`<tr><td class="small muted" style="width:40%">${esc(k)}</td><td>${esc(String(v))}</td></tr>`).join("")||`<tr><td class="empty">Sin respuestas guardadas.</td></tr>`}</tbody></table>`, actions:`<button class="btn" value="cancel" formnovalidate>Cerrar</button><button type="button" class="btn primary" id="respAcept">Aceptar y asignar turno</button>`});
+    $("#respAcept").onclick=()=>dlgReserva(x); });
   $("#btnTurno").onclick=()=>dlgTurno();
   $("#btnAlumna").onclick=()=>dlgAlumna();
   $("#btnCopiar").onclick=()=>{
@@ -484,18 +493,29 @@ function turnoOptions(selectedIds=[], soloConLugar=true){
   }).join("");
 }
 
-function dlgReserva(){
-  const f=openDialog({title:"Nueva reserva", body:`
-    <p class="small muted" style="margin:0">Anotá a la alumna nueva con su seña. Ocupa el lugar en el turno desde ahora.</p>
-    <label class="f"><span>Nombre y apellido</span><input name="nombre" required></label>
-    <div class="row"><label class="f"><span>WhatsApp</span><input name="whatsapp" inputmode="tel"></label><label class="f"><span>Instagram / mail</span><input name="email"></label></div>
+function salaEspera(){
+  const ps=D.solicitudes.filter(x=>x.estado==="pendiente").sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
+  if(!ps.length) return "";
+  return `<div class="section"><div class="section-head"><h3>Sala de espera</h3><span class="pill warn">${ps.length} para aprobar</span></div>
+    <div class="espera">${ps.map(x=>`<div class="card esp">
+      <div><b>${esc(x.nombre||"Sin nombre")}</b><div class="small muted">Llenó el formulario el ${esc(String(x.created_at).slice(8,10)+"/"+String(x.created_at).slice(5,7))}${x.whatsapp?` · ${esc(x.whatsapp)}`:""}</div>
+      ${x.turno_preferido?`<div class="small" style="margin-top:4px">Prefiere: <b>${esc(x.turno_preferido)}</b></div>`:""}</div>
+      <div class="esp-acc"><button class="btn sm ghost" data-resp="${x.id}">Ver respuestas</button><button class="btn sm ghost" data-desc="${x.id}">Descartar</button><button class="btn sm primary" data-acept="${x.id}">Aceptar y asignar turno</button></div>
+    </div>`).join("")}</div></div>`;
+}
+function dlgReserva(sol){
+  sol=sol||null;
+  const f=openDialog({title:sol?"Aceptar alumna":"Nueva reserva", body:`
+    <p class="small muted" style="margin:0">${sol?`Elegí su turno. Al guardar sale de la sala de espera y ocupa el lugar.${sol.turno_preferido?` Pidió: <b>${esc(sol.turno_preferido)}</b>.`:""}`:"Anotá a la alumna nueva con su seña. Ocupa el lugar en el turno desde ahora."}</p>
+    <label class="f"><span>Nombre y apellido</span><input name="nombre" required value="${esc(sol?.nombre||"")}"></label>
+    <div class="row"><label class="f"><span>WhatsApp</span><input name="whatsapp" inputmode="tel" value="${esc(sol?.whatsapp||"")}"></label><label class="f"><span>Instagram / mail</span><input name="email" value="${esc(sol?.email||"")}"></label></div>
     <div><div class="small muted" style="margin-bottom:6px;font-weight:500">Turno (entre paréntesis, lugares libres)</div><div class="checks">${turnoOptions()}</div></div>
     <div class="row"><label class="f"><span>Seña</span><input name="monto" inputmode="numeric" value="${RESERVA_DEFAULT}"></label>
     <label class="f"><span>Medio</span><select name="medio">${MEDIOS.map(m=>`<option>${m}</option>`).join("")}</select></label>
     <label class="f"><span>Fecha</span><input type="date" name="fecha" value="${hoy()}"></label></div>
     <div class="row"><label class="f"><span>Modalidad</span><select name="modalidad"><option>1 vez por semana</option><option>2 veces por semana</option></select></label>
     <label class="f"><span>Cuota mensual</span><input name="precio" inputmode="numeric" value="${precioSugerido()}"></label></div>`,
-    actions:`<button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">Guardar reserva</button>`});
+    actions:`<button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">${sol?"Aceptar alumna":"Guardar reserva"}</button>`});
   f.onsubmit=async e=>{
     e.preventDefault(); const fd=new FormData(f); const turnos=fd.getAll("turno").map(Number);
     if(!turnos.length){ toast("Elegí al menos un turno", true); return; }
@@ -505,7 +525,8 @@ function dlgReserva(){
       catch(err){ await sb.from("alumnas").delete().eq("id",al.id); return; }
       const monto=num(fd.get("monto"));
       if(monto) await run(sb.from("pagos").insert({alumna_id:al.id, mes:mesDe(fd.get("fecha")), fecha:fd.get("fecha"), monto, concepto:"reserva", medio:fd.get("medio")}));
-      closeDialog(); toast("Reserva guardada"); refresh();
+      if(sol) await run(sb.from("solicitudes").update({estado:"aprobada", alumna_id:al.id}).eq("id",sol.id));
+      closeDialog(); toast(sol?"Alumna aceptada":"Reserva guardada"); refresh();
     }catch(err){}
   };
 }
