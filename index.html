@@ -128,6 +128,9 @@ table.list td.r,table.list th.r{text-align:right}
 .wslot{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:var(--surface-2)}
 .wslot .wh{font-weight:600;font-size:14px}
 .wslot .wl{font-size:13px;font-weight:500}
+.wslot .wp{font-size:12px;color:var(--muted)}
+.profe{display:block;margin-top:5px;font-size:12px;font-weight:600;color:var(--accent-strong);background:#f3eafa;padding:2px 8px;border-radius:999px;width:fit-content}
+.horas-list{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
 .wslot.ok{background:#e6f3ea}.wslot.ok .wl{color:#2f7a48}
 .wslot.warn{background:#fbf0dc}.wslot.warn .wl{color:#9a6a12}
 .wslot.full{opacity:.55}.wslot.full .wl{color:var(--muted)}
@@ -277,7 +280,9 @@ function initials(s){ return String(s||"?").split(/\s+/).filter(Boolean).slice(0
 
 // ====== Datos ======
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-const D = {turnos:[],alumnas:[],inscripciones:[],pagos:[],movimientos:[],productos:[],ventas:[]};
+const D = {turnos:[],alumnas:[],inscripciones:[],pagos:[],movimientos:[],productos:[],ventas:[],parametros:[]};
+const PROFES=["Caro","Graciela"];
+const param=k=>(D.parametros.find(p=>p.clave===k)||{}).valor;
 const UI = { fDia:"", fTurno:"", alTurno:"", tab: "aula", mes: hoy().slice(0,7), cart: [], canal: "Efectivo", prodQ: "", prodCat: "Todas", alQ: "", alFiltro: "activas", ventasMes: hoy().slice(0,7), mkView: "productos" };
 try { const t = localStorage.getItem("ec_tab"); if (t) UI.tab = t; } catch(e) {}
 
@@ -292,7 +297,7 @@ async function fetchAll(table, order){
 }
 async function loadAll(){
   const names = Object.keys(D);
-  const res = await Promise.all(names.map(n=>fetchAll(n)));
+  const res = await Promise.all(names.map(n=>fetchAll(n, n==="parametros"?"clave":null)));
   names.forEach((n,i)=>D[n]=res[i]);
 }
 async function run(promise, okMsg){
@@ -383,7 +388,7 @@ function renderAula(){
   </div>
   <div class="section">
     <div class="section-head"><h3>Dónde hay lugar</h3></div>
-    ${activos.length?`<div class="week">${[...new Set(activos.map(t=>t.dia_orden))].sort((a,b)=>a-b).map(o=>{const ts=activos.filter(t=>t.dia_orden===o); return `<div class="wday"><div class="wd">${esc(ts[0].dia)}</div>${ts.map(t=>{const l=libres(t); return `<div class="wslot ${l===0?"full":l>=3?"ok":"warn"}"><span class="wh">${t.hora_desde} a ${t.hora_hasta} hs</span><span class="wl">${l===0?"Completo":l+" "+(l===1?"lugar":"lugares")}</span></div>`;}).join("")}</div>`;}).join("")}</div>`:`<span class="muted">No hay turnos activos.</span>`}
+    ${activos.length?`<div class="week">${[...new Set(activos.map(t=>t.dia_orden))].sort((a,b)=>a-b).map(o=>{const ts=activos.filter(t=>t.dia_orden===o); return `<div class="wday"><div class="wd">${esc(ts[0].dia)}</div>${ts.map(t=>{const l=libres(t); return `<div class="wslot ${l===0?"full":l>=3?"ok":"warn"}"><span class="wh">${t.hora_desde} a ${t.hora_hasta} hs</span>${t.profe?`<span class="wp">${esc(t.profe)}</span>`:""}<span class="wl">${l===0?"Completo":l+" "+(l===1?"lugar":"lugares")}</span></div>`;}).join("")}</div>`;}).join("")}</div>`:`<span class="muted">No hay turnos activos.</span>`}
   </div>
   <div class="section">
     <div class="section-head"><h3>Turnos</h3><button class="btn sm" id="btnTurno">+ Nuevo turno</button></div>
@@ -422,7 +427,7 @@ function turnoCard(t){
   const seats=Array.from({length:max},(_,i)=>{ const a=occ[i]; return `<span class="seat ${a?(a.estado==="reserva"?"res":"on"):""}"></span>`; }).join("");
   return `<div class="card turno ${t.activo?"":"off"}">
     <div class="t-head">
-      <div class="t-title"><b>${t.hora_desde} a ${t.hora_hasta} hs</b><span class="small muted">${esc(DIAS[t.dia_orden])}${t.nota?" · "+esc(t.nota):""}</span></div>
+      <div class="t-title"><b>${t.hora_desde} a ${t.hora_hasta} hs</b><span class="small muted">${esc(DIAS[t.dia_orden])}${t.nota?" · "+esc(t.nota):""}</span>${t.profe?`<span class="profe">Profe: ${esc(t.profe)}</span>`:""}</div>
       ${!t.activo?`<span class="pill">Inactivo</span>`: free<=0?`<span class="pill bad">Completo</span>`:`<span class="pill ${free>=3?"ok":"warn"}">${free} libre${free===1?"":"s"}</span>`}
       <button class="icon-btn" data-turno-edit="${t.id}" title="Editar turno" aria-label="Editar turno">✎</button>
     </div>
@@ -547,16 +552,51 @@ function dlgTurno(t){
     <label class="f"><span>Hasta (hora)</span><input name="hasta" type="number" min="8" max="23" value="${t.hora_hasta}" required></label></div>
     <div class="row"><label class="f"><span>Cupo máximo</span><input name="cupo" type="number" min="1" max="20" value="${t.cupo_max}"></label>
     <label class="f"><span>Estado</span><select name="activo"><option value="1" ${t.activo?"selected":""}>Activo</option><option value="0" ${!t.activo?"selected":""}>Inactivo</option></select></label></div>
-    <label class="f"><span>Nota (opcional)</span><input name="nota" value="${esc(t.nota)}" placeholder="Ej: nivel avanzado"></label>
+    <div class="row"><label class="f"><span>Profe</span><select name="profe"><option value="">Sin asignar</option>${[...new Set([...PROFES,...(t.profe?[t.profe]:[])])].map(p=>`<option ${t.profe===p?"selected":""}>${esc(p)}</option>`).join("")}</select></label>
+    <label class="f"><span>Nota (opcional)</span><input name="nota" value="${esc(t.nota)}" placeholder="Ej: nivel avanzado"></label></div>
     ${!nuevo&&occ?`<p class="small muted" style="margin:0">Tiene ${occ} alumna${occ===1?"":"s"} anotada${occ===1?"":"s"}.</p>`:""}`,
     actions:`${!nuevo&&!occ?`<button type="button" class="btn danger left" id="delTurno">Borrar turno</button>`:""}<button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">Guardar</button>`});
   const del=$("#delTurno",f); if(del) del.onclick=async()=>{ if(!confirm("¿Borrar este turno?")) return; await run(sb.from("turnos").delete().eq("id",t.id),"Turno borrado"); closeDialog(); refresh(); };
   f.onsubmit=async e=>{ e.preventDefault(); const fd=new FormData(f); const d=+fd.get("dia");
-    const row={dia:DIAS[d], dia_orden:d, hora_desde:+fd.get("desde"), hora_hasta:+fd.get("hasta"), cupo_max:+fd.get("cupo")||CUPO_DEFAULT, activo:fd.get("activo")==="1", nota:fd.get("nota")||null};
+    const row={dia:DIAS[d], dia_orden:d, hora_desde:+fd.get("desde"), hora_hasta:+fd.get("hasta"), cupo_max:+fd.get("cupo")||CUPO_DEFAULT, activo:fd.get("activo")==="1", nota:fd.get("nota")||null, profe:fd.get("profe")||null};
     try{ if(nuevo) await run(sb.from("turnos").insert(row),"Turno creado"); else await run(sb.from("turnos").update(row).eq("id",t.id),"Turno guardado"); closeDialog(); refresh(); }catch(err){} };
 }
 
 // ================= ADMINISTRACIÓN =================
+function horasProfe(m, profe){
+  const [y,mo]=m.split("-").map(Number), dias=new Date(y,mo,0).getDate();
+  const ts=D.turnos.filter(t=>t.activo && t.profe===profe).sort(ordTurno);
+  const det=ts.map(t=>{ let n=0; for(let d=1;d<=dias;d++) if(new Date(y,mo-1,d).getDay()===t.dia_orden) n++; return {t,n,hs:n*(t.hora_hasta-t.hora_desde)}; });
+  return {det, clases:det.reduce((s,x)=>s+x.n,0), hs:det.reduce((s,x)=>s+x.hs,0)};
+}
+function seccionCaro(m){
+  const h=horasProfe(m,"Caro"); if(!h.det.length) return "";
+  const vh=num(param("valor_hora_caro")||"");
+  const pagado=D.movimientos.filter(x=>mesDe(x.fecha)===m && x.tipo==="egreso" && x.categoria==="Profesora").reduce((s,x)=>s+Number(x.monto),0);
+  return `<div class="section">
+    <div class="section-head"><h3>Horas de Caro en ${esc(mesLabel(m))}</h3></div>
+    <div class="card pad">
+      <div class="small muted">Sale de los turnos donde Caro es la profe. Si faltó o hubo feriado, corregí las horas antes de cargar el pago.</div>
+      <div class="horas-list">${h.det.map(x=>`<span class="pill">${esc(turnoCorto(x.t))} · ${x.n} clase${x.n===1?"":"s"}</span>`).join("")}</div>
+      <div class="row" style="align-items:end">
+        <label class="f"><span>Horas del mes</span><input id="caroHs" inputmode="decimal" value="${h.hs}"></label>
+        <label class="f"><span>Valor hora</span><input id="caroVh" inputmode="numeric" value="${vh??""}" placeholder="Ej: 8000"></label>
+        <div class="f" style="display:flex;flex-direction:column;gap:4px"><span class="small muted">A pagar</span><b class="num" id="caroTot" style="font-size:20px">${vh?money(h.hs*vh):"—"}</b></div>
+        <button class="btn primary" id="caroCargar" type="button">Cargar como gasto</button>
+      </div>
+      ${pagado?`<div class="small muted" style="margin-top:8px">Ya cargado como gasto de profesora este mes: ${money(pagado)}</div>`:""}
+    </div>
+  </div>`;
+}
+function bindCaro(m){
+  const hs=$("#caroHs"), vh=$("#caroVh"), tot=$("#caroTot"); if(!hs) return;
+  const calc=()=>{ const a=num(hs.value), b=num(vh.value); tot.textContent=(a!=null&&b)?money(a*b):"—"; };
+  hs.oninput=calc; vh.oninput=calc;
+  vh.onchange=async()=>{ const b=num(vh.value); if(b==null) return; try{ await run(sb.from("parametros").upsert({clave:"valor_hora_caro", valor:String(b), updated_at:new Date().toISOString()}),"Valor hora guardado"); }catch(e){} };
+  $("#caroCargar").onclick=()=>{ const a=num(hs.value), b=num(vh.value); if(!a||!b){ toast("Completá las horas y el valor hora", true); return; }
+    const [y,mo]=m.split("-").map(Number), ult=`${m}-${String(new Date(y,mo,0).getDate()).padStart(2,"0")}`;
+    dlgMov({tipo:"egreso", categoria:"Profesora", descripcion:`Caro (profesora) · ${a} hs × ${money(b)}`, monto:a*b, fecha: hoy()<=ult?hoy():ult}); };
+}
 function resumenMes(m){
   const pg=pagosDeMes(m);
   const cuotas=pg.filter(p=>p.concepto!=="reserva").reduce((s,p)=>s+Number(p.monto),0);
@@ -622,6 +662,7 @@ function renderAdmin(){
     </tbody></table></div>
   </div>
 
+  ${seccionCaro(m)}
   <div class="section">
     <div class="section-head"><h3>Gastos e ingresos</h3>
       <button class="btn sm" id="copiarFijos">Copiar gastos de ${esc(mesLabel(mesMas(m,-1)))}</button>
@@ -639,6 +680,7 @@ function renderAdmin(){
     <div class="card pad">${ms.length?`<div class="bars">${ms.map(x=>`<div class="bar-row"><span style="text-transform:capitalize">${esc(MESES[+x.m.slice(5)-1])}</span><div class="tr" title="Ingresos ${money(x.ingresos)} · Gastos ${money(x.egresos)}"><div class="fi ${x.balance<0?"neg":""}" style="width:${Math.max(2,Math.abs(x.balance)/maxAbs*100)}%"></div></div><span class="num r" style="text-align:right;${x.balance<0?"color:var(--bad)":""}">${money(x.balance)}</span></div>`).join("")}</div>
       <p class="small muted" style="margin:12px 0 0">Ingresos totales del año: <b class="num">${money(ms.reduce((s,x)=>s+x.ingresos,0))}</b> · Gastos: <b class="num">${money(ms.reduce((s,x)=>s+x.egresos,0))}</b> · Balance: <b class="num">${money(ms.reduce((s,x)=>s+x.balance,0))}</b></p>`:`<div class="empty">Sin datos este año.</div>`}</div>
   </div>`;
+  bindCaro(m);
   $("#mPrev").onclick=()=>{UI.mes=mesMas(UI.mes,-1);renderAdmin();};
   $("#mNext").onclick=()=>{UI.mes=mesMas(UI.mes,1);renderAdmin();};
   $("#cuotaQ").oninput=e=>{ const q=e.target.value.toLowerCase(); el.querySelectorAll("#cuotasTabla tbody tr[data-n]").forEach(tr=>tr.classList.toggle("hidden", !tr.dataset.n.includes(q))); };
@@ -728,7 +770,7 @@ function dlgPagosMes(a, m){
   };
 }
 function dlgMov(x){
-  const nuevo=!x; x=x||{tipo:"egreso",fecha: UI.mes===hoy().slice(0,7)?hoy():UI.mes+"-01", categoria:"Alquiler"};
+  const nuevo=!x||!x.id; x=x||{tipo:"egreso",fecha: UI.mes===hoy().slice(0,7)?hoy():UI.mes+"-01", categoria:"Alquiler"};
   const cats=t=>(t==="ingreso"?CATS_INGRESO:CATS_EGRESO).map(c=>`<option ${x.categoria===c?"selected":""}>${c}</option>`).join("");
   const f=openDialog({title:nuevo?"Cargar gasto o ingreso":"Editar movimiento", body:`
     <div class="seg" id="tipoSeg"><button type="button" data-t="egreso" aria-pressed="${x.tipo==="egreso"}">Gasto</button><button type="button" data-t="ingreso" aria-pressed="${x.tipo==="ingreso"}">Ingreso</button></div>
