@@ -568,7 +568,7 @@ function renderAdmin(){
   const debe=pendientes.reduce((s,a)=>s+falta(a),0);
   const enFiltro=a=>{ const ts=turnosDe(a.id); if(UI.fTurno) return ts.some(t=>t.id===+UI.fTurno); if(UI.fDia) return ts.some(t=>t.dia_orden===+UI.fDia); return true; };
   const turnosDia=D.turnos.filter(t=>t.activo && (!UI.fDia || t.dia_orden===+UI.fDia)).sort(ordTurno);
-  const mv=D.movimientos.filter(x=>mesDe(x.fecha)===m).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))||b.id-a.id);
+  const mv=[...D.movimientos.filter(x=>mesDe(x.fecha)===m),...D.ventas.filter(v=>mesDe(v.fecha)===m).map(v=>({id:-v.id,fecha:v.fecha,tipo:"ingreso",monto:Number(v.subtotal)-Number(v.comision||0),venta:v}))].sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))||b.id-a.id);
   const senas=pg.filter(p=>p.concepto==="reserva");
   // resumen del año
   const year=m.slice(0,4); const ms=Array.from({length:12},(_,i)=>`${year}-${String(i+1).padStart(2,"0")}`).map(x=>({m:x,...resumenMes(x)})).filter(x=>x.ingresos||x.egresos);
@@ -609,14 +609,15 @@ function renderAdmin(){
   </div>
 
   <div class="section">
-    <div class="section-head"><h3>Gastos y otros ingresos</h3>
+    <div class="section-head"><h3>Gastos e ingresos</h3>
       <button class="btn sm" id="copiarFijos">Copiar gastos de ${esc(mesLabel(mesMas(m,-1)))}</button>
       <button class="btn sm primary" id="nuevoMov">+ Cargar gasto o ingreso</button>
     </div>
     <div class="card scroll-x">${mv.length?`<table class="list"><thead><tr><th>Fecha</th><th>Categoría</th><th>Detalle</th><th class="r">Monto</th><th></th></tr></thead><tbody>
-      ${mv.map(x=>`<tr><td class="small num">${esc(String(x.fecha).slice(8,10)+"/"+String(x.fecha).slice(5,7))}</td><td>${x.tipo==="ingreso"?`<span class="pill ok">${esc(x.categoria)}</span>`:`<span class="pill">${esc(x.categoria)}</span>`}</td><td class="small">${esc(x.descripcion||"")}${x.medio?` <span class="muted">· ${esc(x.medio)}</span>`:""}</td><td class="r num" style="${x.tipo==="ingreso"?"color:var(--ok)":""}">${x.tipo==="ingreso"?"+":"−"} ${money(x.monto)}</td><td class="r"><button class="icon-btn" data-mov="${x.id}" aria-label="Editar">✎</button></td></tr>`).join("")}
+      ${mv.map(x=>x.venta?`<tr><td class="small num">${esc(String(x.fecha).slice(8,10)+"/"+String(x.fecha).slice(5,7))}</td><td><span class="pill ok">Venta Market</span></td><td class="small">${(x.venta.items||[]).map(i=>esc(i.nombre)).join(", ")}${x.venta.cliente?` <span class="muted">· ${esc(x.venta.cliente)}</span>`:""} <span class="muted">· ${esc(x.venta.canal)}</span></td><td class="r num" style="color:var(--ok)">+ ${money(x.monto)}</td><td class="r"><button class="icon-btn" data-vermarket="1" aria-label="Ver en Market" title="Se edita desde Market">↗</button></td></tr>`
+      :`<tr><td class="small num">${esc(String(x.fecha).slice(8,10)+"/"+String(x.fecha).slice(5,7))}</td><td>${x.tipo==="ingreso"?`<span class="pill ok">${esc(x.categoria)}</span>`:`<span class="pill">${esc(x.categoria)}</span>`}</td><td class="small">${esc(x.descripcion||"")}${x.medio?` <span class="muted">· ${esc(x.medio)}</span>`:""}</td><td class="r num" style="${x.tipo==="ingreso"?"color:var(--ok)":""}">${x.tipo==="ingreso"?"+":"−"} ${money(x.monto)}</td><td class="r"><button class="icon-btn" data-mov="${x.id}" aria-label="Editar">✎</button></td></tr>`).join("")}
       <tr><td></td><td></td><td class="small muted">Total gastos</td><td class="r num"><b>${money(r.egresos)}</b></td><td></td></tr>
-    </tbody></table>`:`<div class="empty">No hay gastos cargados en ${esc(mesLabel(m))}.</div>`}</div>
+    </tbody></table>`:`<div class="empty">No hay gastos ni ingresos en ${esc(mesLabel(m))}.</div>`}</div>
   </div>
 
   <div class="section">
@@ -635,6 +636,7 @@ function renderAdmin(){
   const fl=$("#fLimpiar"); if(fl) fl.onclick=()=>{UI.fDia="";UI.fTurno="";renderAdmin();};
   el.querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>dlgAlumna(alumnaById(+b.dataset.ver)));
   el.querySelectorAll("[data-mov]").forEach(b=>b.onclick=()=>dlgMov(D.movimientos.find(x=>x.id===+b.dataset.mov)));
+  el.querySelectorAll("[data-vermarket]").forEach(b=>b.onclick=()=>{UI.mkView="ventas"; UI.ventasMes=UI.mes; document.querySelector('nav.tabs button[data-tab="market"]').click();});
   $("#nuevoMov").onclick=()=>dlgMov();
   $("#copiarFijos").onclick=async()=>{
     const prev=D.movimientos.filter(x=>mesDe(x.fecha)===mesMas(m,-1) && x.tipo==="egreso");
@@ -793,7 +795,7 @@ function renderCart(){
     </div>`).join("")}</div>`:`<p class="small muted">Tocá un producto del catálogo para sumarlo.</p>`}
     <div class="grid">
       <label class="f"><span>Cobrado por</span><select id="canal">${CANALES.map(c=>`<option ${c.id===UI.canal?"selected":""} value="${c.id}">${c.id}${c.com?` (−${Math.round(c.com*100)}%)`:""}</option>`).join("")}</select></label>
-      <div class="row"><label class="f"><span>Cliente</span><input id="vCliente" placeholder="Opcional"></label><label class="f"><span>Fecha</span><input type="date" id="vFecha" value="${hoy()}"></label></div>
+      <div class="row"><label class="f"><span>Cliente</span><input id="vCliente" list="dlClientas" placeholder="Elegí o escribí" autocomplete="off"><datalist id="dlClientas">${D.alumnas.filter(a=>a.estado!=="baja").sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(a=>`<option value="${esc(a.nombre)}">`).join("")}</datalist></label><label class="f"><span>Fecha</span><input type="date" id="vFecha" value="${hoy()}"></label></div>
     </div>
     <div class="totals">
       <div><span class="muted">Subtotal</span><span class="num">${money(sub)}</span></div>
