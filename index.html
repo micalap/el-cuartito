@@ -130,6 +130,25 @@ table.list td.r,table.list th.r{text-align:right}
 .wslot .wl{font-size:13px;font-weight:500}
 .wslot .wp{font-size:12px;color:var(--muted)}
 .profe{display:block;margin-top:5px;font-size:12px;font-weight:600;color:var(--accent-strong);background:#f3eafa;padding:2px 8px;border-radius:999px;width:fit-content}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px;position:sticky;top:62px;z-index:5;background:var(--bg);padding:6px 0}
+.quick button{border:1px solid var(--border,#e6dccf);background:var(--surface);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;font-weight:600;color:var(--accent-strong);cursor:pointer}
+.quick button:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.scroll-box{max-height:440px;overflow:auto}
+.scroll-box.open{max-height:none}
+.scroll-box thead th{position:sticky;top:0;background:var(--surface);z-index:1}
+.caja{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+@media (max-width:800px){.caja{grid-template-columns:1fr}}
+.caja .card{display:flex;flex-direction:column;overflow:hidden}
+.col-h{display:flex;justify-content:space-between;align-items:baseline;padding:14px 16px;border-bottom:1px solid var(--surface-2);font-weight:700}
+.col-h b{font-size:20px}
+.col-in .col-h{background:#eef7f0}.col-out .col-h{background:#fbf1ef}
+.col-body{max-height:380px;overflow:auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.stat{padding:14px 16px}.stat .lab{font-size:13px;color:var(--muted)}.stat .val{font-size:24px;font-weight:700;margin:4px 0}
+.cmp{font-size:12px;font-weight:600}.cmp.up{color:#2f7a48}.cmp.down{color:#a33}.cmp.eq{color:var(--muted)}
+.dash{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media (max-width:800px){.dash{grid-template-columns:1fr}}
+.dash .lab{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.dash .val{font-size:26px;font-weight:700;margin:4px 0}
 .horas-list{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
 .wslot.ok{background:#e6f3ea}.wslot.ok .wl{color:#2f7a48}
 .wslot.warn{background:#fbf0dc}.wslot.warn .wl{color:#9a6a12}
@@ -563,6 +582,15 @@ function dlgTurno(t){
 }
 
 // ================= ADMINISTRACIÓN =================
+function estadisticas(m){
+  const [y,mo]=m.split("-").map(Number), fin=`${m}-${String(new Date(y,mo,0).getDate()).padStart(2,"0")}`;
+  const nuevas=D.alumnas.filter(a=>a.fecha_alta && mesDe(a.fecha_alta)===m).length;
+  const bajas=D.alumnas.filter(a=>a.estado==="baja" && a.fecha_baja && mesDe(a.fecha_baja)===m).length;
+  const total=D.alumnas.filter(a=>a.estado!=="reserva" && a.fecha_alta && a.fecha_alta<=fin && (!a.fecha_baja || a.fecha_baja>fin) && (a.estado!=="baja" || a.fecha_baja)).length;
+  const r=resumenMes(m);
+  const online=D.movimientos.filter(x=>mesDe(x.fecha)===m && x.tipo==="ingreso" && x.categoria==="Curso online").reduce((s,x)=>s+Number(x.monto),0);
+  return {nuevas, bajas, total, presencial:r.cuotas+r.senas, online, insumos:r.ventas};
+}
 function horasProfe(m, profe){
   const [y,mo]=m.split("-").map(Number), dias=new Date(y,mo,0).getDate();
   const ts=D.turnos.filter(t=>t.activo && t.profe===profe).sort(ordTurno);
@@ -627,23 +655,31 @@ function renderAdmin(){
   // resumen del año
   const year=m.slice(0,4); const ms=Array.from({length:12},(_,i)=>`${year}-${String(i+1).padStart(2,"0")}`).map(x=>({m:x,...resumenMes(x)})).filter(x=>x.ingresos||x.egresos);
   const maxAbs=Math.max(1,...ms.map(x=>Math.max(x.ingresos,x.egresos)));
+  const fecha5=d=>esc(String(d).slice(8,10)+"/"+String(d).slice(5,7));
+  const ingMovs=mv.filter(x=>x.tipo==="ingreso"), egMovs=mv.filter(x=>x.tipo==="egreso");
+  const rowIng=x=>x.venta?`<tr><td class="small num">${fecha5(x.fecha)}</td><td><span class="pill ok">Venta Market</span><div class="small muted">${(x.venta.items||[]).map(i=>esc(i.nombre)).join(", ")}${x.venta.cliente?` · ${esc(x.venta.cliente)}`:""}</div></td><td class="r num" style="color:var(--ok)">+ ${money(x.monto)}</td><td class="r"><button class="icon-btn" data-vermarket="1" aria-label="Ver en Market" title="Se edita desde Market">↗</button></td></tr>`
+    :`<tr><td class="small num">${fecha5(x.fecha)}</td><td><span class="pill ok">${esc(x.categoria)}</span><div class="small muted">${esc(x.descripcion||"")}${x.medio?` · ${esc(x.medio)}`:""}</div></td><td class="r num" style="color:var(--ok)">+ ${money(x.monto)}</td><td class="r"><button class="icon-btn" data-mov="${x.id}" aria-label="Editar">✎</button></td></tr>`;
+  const rowEg=x=>`<tr><td class="small num">${fecha5(x.fecha)}</td><td><span class="pill">${esc(x.categoria)}</span><div class="small muted">${esc(x.descripcion||"")}${x.medio?` · ${esc(x.medio)}`:""}</div></td><td class="r num">− ${money(x.monto)}</td><td class="r"><button class="icon-btn" data-mov="${x.id}" aria-label="Editar">✎</button></td></tr>`;
+  const st=estadisticas(m), stp=estadisticas(mesMas(m,-1));
+  const comp=(a,b,dinero,malo)=>{ if(a===b) return `<span class="cmp eq">= que ${esc(MESES[+mesMas(m,-1).slice(5)-1])}</span>`; const up=a>b; const d=dinero?money(Math.abs(a-b)):Math.abs(a-b); return `<span class="cmp ${up!==!!malo?"up":"down"}">${up?"▲":"▼"} ${d} vs ${esc(MESES[+mesMas(m,-1).slice(5)-1])}</span>`; };
   el.innerHTML=`
   <div class="section">
     <div class="section-head">
       <h2>Administración</h2>
       <div class="month-nav"><button class="btn sm" id="mPrev" aria-label="Mes anterior">‹</button><span class="m">${esc(mesLabel(m))}</span><button class="btn sm" id="mNext" aria-label="Mes siguiente">›</button></div>
     </div>
+    <nav class="quick" aria-label="Ir a">${[["sec-cuotas","Cuotas"],["sec-caja","Ingresos y gastos"],["sec-caro","Horas de Caro"],["sec-stats","Estadísticas"],["sec-resumen","Resumen"]].map(([id,l])=>`<button type="button" data-go="${id}">${l}</button>`).join("")}</nav>
     <div class="kpis">
       <div class="card kpi main"><div class="lab">Balance del mes</div><div class="val num">${money(r.balance)}</div><div class="sub">ingresos menos gastos</div></div>
       <div class="card kpi"><div class="lab">Cuotas</div><div class="val num">${money(r.cuotas)}</div><div class="sub">${pagaron.length} de ${activas.length} activas pagaron</div></div>
       <div class="card kpi"><div class="lab">Señas de reservas</div><div class="val num">${money(r.senas)}</div><div class="sub">${senas.length} reserva${senas.length===1?"":"s"}</div></div>
-      <div class="card kpi"><div class="lab">Ventas Market</div><div class="val num">${money(r.ventas)}</div><div class="sub">${r.nVentas} venta${r.nVentas===1?"":"s"}, neto de comisiones</div></div>
+      <div class="card kpi"><div class="lab">Ventas Market</div><div class="val num">${money(r.ventas)}</div><div class="sub">${r.nVentas} venta${r.nVentas===1?"":"s"}</div></div>
       ${r.otros?`<div class="card kpi"><div class="lab">Otros ingresos</div><div class="val num">${money(r.otros)}</div></div>`:""}
       <div class="card kpi"><div class="lab">Gastos</div><div class="val num">${money(r.egresos)}</div><div class="sub">alquiler, servicios, profesora…</div></div>
     </div>
   </div>
 
-  <div class="section">
+  <div class="section" id="sec-cuotas">
     <div class="section-head"><h3>Cuotas de ${esc(mesLabel(m))}</h3>
       ${pendientes.length?`<span class="pill warn">Faltan ${pendientes.length} · ${money(debe)}</span>`:activas.length?`<span class="pill ok">Todas pagaron</span>`:""}
       <input class="search" id="cuotaQ" placeholder="Buscar alumna…">
@@ -653,34 +689,71 @@ function renderAdmin(){
       <label class="f"><span>Turno</span><select id="fTurno"><option value="">Todos los turnos</option>${turnosDia.map(t=>`<option value="${t.id}" ${+UI.fTurno===t.id?"selected":""}>${esc(turnoLabel(t))} (${ocupantes(t.id).length})</option>`).join("")}</select></label>
       <div style="display:flex;align-items:flex-end;gap:6px;flex:0 0 auto"><button class="btn sm" id="fHoy">Hoy</button>${UI.fDia||UI.fTurno?`<button class="btn sm ghost" id="fLimpiar">Ver todas</button>`:""}</div>
     </div>
-    <div class="card scroll-x"><table class="list" id="cuotasTabla"><thead><tr><th>Alumna</th><th>Turno</th><th class="r">Cuota</th><th>Estado</th><th></th></tr></thead><tbody>
+    <div class="card scroll-box ${UI.cuotasOpen?"open":""}" id="cuotasBox"><table class="list" id="cuotasTabla"><thead><tr><th>Alumna</th><th>Turno</th><th class="r">Cuota</th><th>Estado</th><th></th></tr></thead><tbody>
       ${[...pendientes,...pagaron].filter(enFiltro).map(a=>{ const ps=pagoDe(a); const tot=pagado(a), fl=falta(a);
         const medios=[...new Set(ps.map(p=>p.medio).filter(x=>x&&x!=="Planilla"))].join(" + ");
         return `<tr data-n="${esc(a.nombre.toLowerCase())}"><td><button class="linklike" data-ver="${a.id}"><b>${esc(a.nombre)}</b></button>${a.whatsapp?`<div class="small muted">${esc(a.whatsapp)}</div>`:""}</td><td class="small">${esc(turnosDe(a.id).map(turnoCorto).join(", ")||"—")}</td><td class="r num">${money(a.precio_mensual)}</td>
         <td>${!ps.length?`<span class="pill warn">Pendiente</span>`: fl>0?`<span class="pill warn">Pagó ${money(tot)} · falta ${money(fl)}</span>`:`<span class="pill ok">Pagó ${money(tot)}</span>`}${medios?` <span class="small muted">${esc(medios)}</span>`:""}</td>
         <td class="r" style="white-space:nowrap">${ps.length?`<button class="btn sm ghost" data-pagos="${a.id}">Editar pago</button>`:""}${fl>0||!ps.length?`<button class="btn sm primary" data-pagar="${a.id}">${ps.length?"Completar":"Registrar pago"}</button>`:""}<button class="icon-btn" data-ver="${a.id}" title="Editar alumna" aria-label="Editar alumna">✎</button></td></tr>`;}).join("") || `<tr><td colspan="5" class="empty">No hay alumnas para mostrar.</td></tr>`}
     </tbody></table></div>
+    <div style="text-align:center;margin-top:8px"><button class="btn sm" id="cuotasExp">${UI.cuotasOpen?"Achicar lista":"Expandir lista"}</button></div>
   </div>
 
-  ${seccionCaro(m)}
-  <div class="section">
-    <div class="section-head"><h3>Gastos e ingresos</h3>
+  <div class="section" id="sec-caja">
+    <div class="section-head"><h3>Ingresos y gastos de ${esc(mesLabel(m))}</h3>
       <button class="btn sm" id="copiarFijos">Copiar gastos de ${esc(mesLabel(mesMas(m,-1)))}</button>
       <button class="btn sm primary" id="nuevoMov">+ Cargar gasto o ingreso</button>
     </div>
-    <div class="card scroll-x">${mv.length?`<table class="list"><thead><tr><th>Fecha</th><th>Categoría</th><th>Detalle</th><th class="r">Monto</th><th></th></tr></thead><tbody>
-      ${mv.map(x=>x.venta?`<tr><td class="small num">${esc(String(x.fecha).slice(8,10)+"/"+String(x.fecha).slice(5,7))}</td><td><span class="pill ok">Venta Market</span></td><td class="small">${(x.venta.items||[]).map(i=>esc(i.nombre)).join(", ")}${x.venta.cliente?` <span class="muted">· ${esc(x.venta.cliente)}</span>`:""} <span class="muted">· ${esc(x.venta.canal)}</span></td><td class="r num" style="color:var(--ok)">+ ${money(x.monto)}</td><td class="r"><button class="icon-btn" data-vermarket="1" aria-label="Ver en Market" title="Se edita desde Market">↗</button></td></tr>`
-      :`<tr><td class="small num">${esc(String(x.fecha).slice(8,10)+"/"+String(x.fecha).slice(5,7))}</td><td>${x.tipo==="ingreso"?`<span class="pill ok">${esc(x.categoria)}</span>`:`<span class="pill">${esc(x.categoria)}</span>`}</td><td class="small">${esc(x.descripcion||"")}${x.medio?` <span class="muted">· ${esc(x.medio)}</span>`:""}</td><td class="r num" style="${x.tipo==="ingreso"?"color:var(--ok)":""}">${x.tipo==="ingreso"?"+":"−"} ${money(x.monto)}</td><td class="r"><button class="icon-btn" data-mov="${x.id}" aria-label="Editar">✎</button></td></tr>`).join("")}
-      <tr><td></td><td></td><td class="small muted">Total gastos</td><td class="r num"><b>${money(r.egresos)}</b></td><td></td></tr>
-    </tbody></table>`:`<div class="empty">No hay gastos ni ingresos en ${esc(mesLabel(m))}.</div>`}</div>
+    <div class="caja">
+      <div class="card col-in">
+        <div class="col-h"><span>Entra</span><b class="num" style="color:var(--ok)">${money(r.ingresos)}</b></div>
+        <div class="col-body"><table class="list"><tbody>
+          ${r.cuotas?`<tr><td class="small muted">mes</td><td><span class="pill ok">Cuotas</span><div class="small muted">${pg.filter(p=>p.concepto!=="reserva").length} pagos de alumnas</div></td><td class="r num" style="color:var(--ok)">+ ${money(r.cuotas)}</td><td class="r"><button class="icon-btn" data-go="sec-cuotas" aria-label="Ver cuotas">↑</button></td></tr>`:""}
+          ${r.senas?`<tr><td class="small muted">mes</td><td><span class="pill ok">Señas</span><div class="small muted">${senas.length} reserva${senas.length===1?"":"s"}</div></td><td class="r num" style="color:var(--ok)">+ ${money(r.senas)}</td><td></td></tr>`:""}
+          ${ingMovs.map(rowIng).join("")}
+          ${!r.ingresos?`<tr><td colspan="4" class="empty">Sin ingresos todavía.</td></tr>`:""}
+        </tbody></table></div>
+      </div>
+      <div class="card col-out">
+        <div class="col-h"><span>Sale</span><b class="num">${money(r.egresos)}</b></div>
+        <div class="col-body"><table class="list"><tbody>
+          ${egMovs.map(rowEg).join("") || `<tr><td colspan="4" class="empty">Sin gastos cargados.</td></tr>`}
+        </tbody></table></div>
+      </div>
+    </div>
   </div>
 
-  <div class="section">
+  <div id="sec-caro">${seccionCaro(m)}</div>
+
+  <div class="section" id="sec-stats">
+    <div class="section-head"><h3>Estadísticas de ${esc(mesLabel(m))}</h3><span class="small muted">comparado con el mes anterior</span></div>
+    <div class="stats">
+      <div class="card stat"><div class="lab">Alumnas nuevas</div><div class="val num">${st.nuevas}</div>${comp(st.nuevas,stp.nuevas)}</div>
+      <div class="card stat"><div class="lab">Bajas</div><div class="val num">${st.bajas}</div>${comp(st.bajas,stp.bajas,0,1)}</div>
+      <div class="card stat"><div class="lab">Alumnas en total</div><div class="val num">${st.total}</div>${comp(st.total,stp.total)}</div>
+      <div class="card stat"><div class="lab">Curso presencial</div><div class="val num">${money(st.presencial)}</div>${comp(st.presencial,stp.presencial,1)}</div>
+      <div class="card stat"><div class="lab">Curso online</div><div class="val num">${money(st.online)}</div>${comp(st.online,stp.online,1)}</div>
+      <div class="card stat"><div class="lab">Venta de insumos</div><div class="val num">${money(st.insumos)}</div>${comp(st.insumos,stp.insumos,1)}</div>
+    </div>
+  </div>
+
+  <div class="section" id="sec-resumen">
+    <div class="section-head"><h3>Resumen de ${esc(mesLabel(m))}</h3></div>
+    <div class="card pad dash">
+      <div><div class="lab">Entró</div><div class="val num" style="color:var(--ok)">${money(r.ingresos)}</div><div class="small muted">Cuotas ${money(r.cuotas)} · Señas ${money(r.senas)} · Market ${money(r.ventas)}${r.otros?` · Otros ${money(r.otros)}`:""}</div></div>
+      <div><div class="lab">Salió</div><div class="val num">${money(r.egresos)}</div><div class="small muted">${Object.entries(egMovs.reduce((o,x)=>(o[x.categoria]=(o[x.categoria]||0)+Number(x.monto),o),{})).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`${esc(c)} ${money(v)}`).join(" · ")||"—"}</div></div>
+      <div><div class="lab">Quedó</div><div class="val num" style="${r.balance<0?"color:var(--bad)":""}">${money(r.balance)}</div><div class="small muted">Falta cobrar ${money(debe)} de ${pendientes.length} alumna${pendientes.length===1?"":"s"}</div></div>
+    </div>
+  </div>
+
+  <div class="section" id="sec-anio">
     <div class="section-head"><h3>Resumen ${esc(year)}</h3><span class="small muted">Balance de cada mes</span></div>
     <div class="card pad">${ms.length?`<div class="bars">${ms.map(x=>`<div class="bar-row"><span style="text-transform:capitalize">${esc(MESES[+x.m.slice(5)-1])}</span><div class="tr" title="Ingresos ${money(x.ingresos)} · Gastos ${money(x.egresos)}"><div class="fi ${x.balance<0?"neg":""}" style="width:${Math.max(2,Math.abs(x.balance)/maxAbs*100)}%"></div></div><span class="num r" style="text-align:right;${x.balance<0?"color:var(--bad)":""}">${money(x.balance)}</span></div>`).join("")}</div>
       <p class="small muted" style="margin:12px 0 0">Ingresos totales del año: <b class="num">${money(ms.reduce((s,x)=>s+x.ingresos,0))}</b> · Gastos: <b class="num">${money(ms.reduce((s,x)=>s+x.egresos,0))}</b> · Balance: <b class="num">${money(ms.reduce((s,x)=>s+x.balance,0))}</b></p>`:`<div class="empty">Sin datos este año.</div>`}</div>
   </div>`;
   bindCaro(m);
+  el.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{ const t=document.getElementById(b.dataset.go); if(t) window.scrollTo({top:t.getBoundingClientRect().top+window.scrollY-80, behavior:"smooth"}); });
+  $("#cuotasExp").onclick=()=>{ UI.cuotasOpen=!UI.cuotasOpen; $("#cuotasBox").classList.toggle("open",UI.cuotasOpen); $("#cuotasExp").textContent=UI.cuotasOpen?"Achicar lista":"Expandir lista"; };
   $("#mPrev").onclick=()=>{UI.mes=mesMas(UI.mes,-1);renderAdmin();};
   $("#mNext").onclick=()=>{UI.mes=mesMas(UI.mes,1);renderAdmin();};
   $("#cuotaQ").oninput=e=>{ const q=e.target.value.toLowerCase(); el.querySelectorAll("#cuotasTabla tbody tr[data-n]").forEach(tr=>tr.classList.toggle("hidden", !tr.dataset.n.includes(q))); };
@@ -821,7 +894,7 @@ function renderMarket(){
 }
 function renderCatalog(){
   const q=UI.prodQ.trim().toLowerCase();
-  const list=D.productos.filter(p=>(UI.prodCat==="Todas"||p.categoria===UI.prodCat) && (!q || (p.nombre+" "+(p.variante||"")).toLowerCase().includes(q)))
+  const list=D.productos.filter(p=>p.activo && (UI.prodCat==="Todas"||p.categoria===UI.prodCat) && (!q || (p.nombre+" "+(p.variante||"")).toLowerCase().includes(q)))
     .sort((a,b)=>(b.activo-a.activo)||a.categoria.localeCompare(b.categoria)||a.nombre.localeCompare(b.nombre));
   const box=$("#catalog");
   if(!list.length){ box.innerHTML=`<div class="card empty" style="grid-column:1/-1">No hay productos. Sumá uno con “+ Producto”.</div>`; return; }
@@ -840,7 +913,7 @@ function setCant(k,v){
   it.cantidad=Math.round(v*100)/100;
 }
 function addToCart(p){
-  if(!p.activo){ toast("Ese producto está marcado como no a la venta", true); return; }
+  if(!p.activo){ toast("Ese producto está marcado como no a la venta. Para borrarlo tocá Editar.", true); return; }
   const it=UI.cart.find(i=>i.producto_id===p.id);
   if(p.stock!=null && Number(p.stock)<=0){ toast("No queda stock de ese producto", true); return; }
   if(it){ setCant(UI.cart.indexOf(it), it.cantidad+1); renderCart(); return; } else UI.cart.push({producto_id:p.id, nombre:p.nombre+(p.variante&&p.variante.length<40?" · "+p.variante:""), unidad:p.unidad, cantidad:1, precio:p.precio??0, costo:p.costo??null});
