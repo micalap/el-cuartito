@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>El Cuartito</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23b4532a'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='Georgia'%3EEC%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#faf6f0; --surface:#ffffff; --surface-2:#f3ece2; --line:#e6dccd; --text:#2b2420; --muted:#7a6d62;
+  --accent:#b4532a; --accent-ink:#ffffff; --accent-soft:#f6e2d6;
+  --ok:#2f7d4f; --ok-soft:#e1f1e7; --warn:#a86a00; --warn-soft:#fbefd5; --bad:#b3261e; --bad-soft:#f9e0de;
+  --shadow:0 1px 2px rgba(60,40,20,.06),0 4px 14px rgba(60,40,20,.06);
+  --radius:14px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1c1815; --surface:#26211d; --surface-2:#2f2924; --line:#3d352e; --text:#f1e9df; --muted:#b0a395;
+    --accent:#e07a4f; --accent-ink:#1c1815; --accent-soft:#45291c;
+    --ok:#6cc391; --ok-soft:#1f3a2a; --warn:#e3a842; --warn-soft:#3f321a; --bad:#f08a80; --bad-soft:#47221f;
+    --shadow:none; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1c1815; --surface:#26211d; --surface-2:#2f2924; --line:#3d352e; --text:#f1e9df; --muted:#b0a395;
+  --accent:#e07a4f; --accent-ink:#1c1815; --accent-soft:#45291c;
+  --ok:#6cc391; --ok-soft:#1f3a2a; --warn:#e3a842; --warn-soft:#3f321a; --bad:#f08a80; --bad-soft:#47221f;
+  --shadow:none; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;margin:0;letter-spacing:-.01em}
+h2{font-size:22px} h3{font-size:17px}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.muted{color:var(--muted)} .small{font-size:13px} .num{font-variant-numeric:tabular-nums}
+.hidden{display:none!important}
+
+/* header */
+header.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;min-height:60px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand .logo{width:34px;height:34px;border-radius:10px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-family:Fraunces,Georgia,serif;font-weight:600}
+.brand h1{font-size:20px}
+nav.tabs{display:flex;gap:4px;background:var(--surface-2);padding:4px;border-radius:12px}
+nav.tabs button{border:0;background:transparent;padding:8px 14px;border-radius:9px;cursor:pointer;font-weight:500;color:var(--muted)}
+nav.tabs button[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.who{display:flex;align-items:center;gap:8px}
+@media (max-width:640px){
+  nav.tabs{order:3;width:100%} nav.tabs button{flex:1;padding:8px 6px}
+  .who .email{display:none}
+}
+
+/* layout bits */
+main{padding:20px 0 80px}
+.section{margin-bottom:28px}
+.section-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.section-head h2,.section-head h3{margin-right:auto}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.pad{padding:16px}
+.grid{display:grid;gap:12px}
+.btn{border:1px solid var(--line);background:var(--surface);padding:8px 14px;border-radius:10px;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.danger{color:var(--bad)}
+.btn.sm{padding:5px 10px;font-size:13px;border-radius:8px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.icon-btn{border:0;background:transparent;cursor:pointer;color:var(--muted);padding:4px 6px;border-radius:6px}
+.icon-btn:hover{background:var(--surface-2);color:var(--text)}
+input,select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+label.f > span{font-weight:500}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row > *{flex:1 1 140px}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.accent{background:var(--accent-soft);color:var(--accent)}
+.empty{padding:24px;text-align:center;color:var(--muted)}
+.search{max-width:280px}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;padding:6px 10px;border-radius:8px;cursor:pointer;color:var(--muted);font-size:13px;font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+table.list{width:100%;border-collapse:collapse}
+table.list th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:left;font-weight:600;padding:8px 12px;border-bottom:1px solid var(--line)}
+table.list td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.list tr:last-child td{border-bottom:0}
+table.list td.r,table.list th.r{text-align:right}
+.scroll-x{overflow-x:auto}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:100;box-shadow:var(--shadow);max-width:calc(100% - 32px)}
+.toast.err{background:var(--bad);color:#fff}
+
+/* login */
+.login{min-height:100vh;display:grid;place-items:center;padding:16px}
+.login .card{width:100%;max-width:380px;padding:28px}
+.login .logo{width:48px;height:48px;border-radius:14px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-family:Fraunces,Georgia,serif;font-size:20px;margin-bottom:14px}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kpi{padding:14px 16px}
+.kpi .lab{font-size:13px;color:var(--muted);font-weight:500}
+.kpi .val{font-family:Fraunces,Georgia,serif;font-size:24px;font-weight:600;margin-top:2px}
+.kpi .sub{font-size:12px;color:var(--muted)}
+.kpi.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.kpi.main .lab,.kpi.main .sub{color:inherit;opacity:.85}
+.month-nav{display:flex;align-items:center;gap:6px}
+.month-nav .m{font-family:Fraunces,Georgia,serif;font-size:18px;min-width:150px;text-align:center;text-transform:capitalize}
+
+/* Aula */
+.free-strip{display:flex;gap:8px;flex-wrap:wrap}
+.turnos{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.turno{padding:14px;display:flex;flex-direction:column;gap:10px}
+.turno.off{opacity:.55}
+.turno .t-head{display:flex;align-items:flex-start;gap:8px}
+.turno .t-title{margin-right:auto}
+.turno .t-title b{font-family:Fraunces,Georgia,serif;font-size:17px;font-weight:600;display:block}
+.seats{display:flex;gap:4px}
+.seat{flex:1;height:8px;border-radius:4px;background:var(--surface-2)}
+.seat.on{background:var(--accent)}
+.seat.res{background:var(--warn)}
+.turno ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.turno li{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:8px;cursor:pointer}
+.turno li:hover{background:var(--surface-2)}
+.turno li .n{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.turno li.libre{color:var(--muted);font-style:italic;cursor:default}
+.turno li.libre:hover{background:transparent}
+
+/* Market */
+.market{display:grid;grid-template-columns:1fr 360px;gap:16px;align-items:start}
+@media (max-width:900px){.market{grid-template-columns:1fr}}
+.catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.prod{overflow:hidden;cursor:pointer;display:flex;flex-direction:column;transition:transform .08s}
+.prod:hover{transform:translateY(-1px);border-color:var(--muted)}
+.prod.off{opacity:.5}
+.prod .ph{aspect-ratio:4/3;display:grid;place-items:center;font-family:Fraunces,Georgia,serif;font-size:26px;color:rgba(255,255,255,.92);position:relative}
+.prod .ph .edit{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.35);color:#fff;border:0;border-radius:8px;padding:4px 8px;font-size:12px;cursor:pointer}
+.prod .bd{padding:10px 12px;display:flex;flex-direction:column;gap:2px;flex:1}
+.prod .nm{font-weight:600;line-height:1.25}
+.prod .vr{font-size:13px;color:var(--muted)}
+.prod .pr{margin-top:auto;padding-top:6px;display:flex;align-items:baseline;gap:6px}
+.prod .pr b{font-size:16px}
+.cart{position:sticky;top:76px}
+.cart-items{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.ci{display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding:8px 10px;background:var(--surface-2);border-radius:10px}
+.ci .qty{display:flex;align-items:center;gap:4px}
+.ci .qty input{width:64px;padding:5px 6px;text-align:center}
+.ci .pz input{width:110px;padding:5px 8px;text-align:right}
+.totals{border-top:1px dashed var(--line);padding-top:10px;margin-top:6px;display:flex;flex-direction:column;gap:4px}
+.totals div{display:flex;justify-content:space-between}
+.totals .big{font-weight:600;font-size:17px}
+
+/* bars */
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar-row{display:grid;grid-template-columns:90px 1fr 120px;align-items:center;gap:10px;font-size:13px}
+.bar-row .tr{height:10px;background:var(--surface-2);border-radius:5px;overflow:hidden;position:relative}
+.bar-row .fi{height:100%;border-radius:5px;background:var(--accent)}
+.bar-row .fi.neg{background:var(--bad)}
+@media (max-width:520px){.bar-row{grid-template-columns:60px 1fr 96px}}
+
+/* dialog */
+dialog{border:1px solid var(--line);border-radius:18px;padding:0;background:var(--surface);color:var(--text);width:min(560px,calc(100% - 24px));max-height:calc(100vh - 32px);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(30,20,10,.45)}
+dialog form{display:flex;flex-direction:column;max-height:calc(100vh - 34px)}
+dialog .dh{display:flex;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
+dialog .dh h3{margin-right:auto}
+dialog .db{padding:16px 18px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+dialog .df{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+dialog .df .left{margin-right:auto}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.checks label{display:flex;gap:6px;align-items:center;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px}
+.checks input{width:auto}
+.checks label.full{opacity:.5}
+</style>
+</head>
+<body>
+
+<div id="login" class="login hidden">
+  <form class="card" id="loginForm">
+    <div class="logo">EC</div>
+    <h2>El Cuartito</h2>
+    <p class="muted" style="margin:4px 0 18px">Taller de Corte y Confección · uso interno</p>
+    <div class="grid">
+      <label class="f"><span>Mail</span><input type="email" name="email" autocomplete="username" required></label>
+      <label class="f"><span>Contraseña</span><input type="password" name="password" autocomplete="current-password" required></label>
+      <button class="btn primary" type="submit" style="justify-content:center;padding:11px">Entrar</button>
+      <p id="loginErr" class="small" style="color:var(--bad);margin:0"></p>
+    </div>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <header class="top">
+    <div class="wrap">
+      <div class="brand"><div class="logo">EC</div><h1>El Cuartito</h1></div>
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-tab="market">Market</button>
+        <button role="tab" data-tab="admin">Administración</button>
+        <button role="tab" data-tab="aula">Aula</button>
+      </nav>
+      <div class="who"><span class="email small muted" id="whoEmail"></span><button class="btn sm ghost" id="logout">Salir</button></div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section id="tab-market" class="hidden"></section>
+    <section id="tab-admin" class="hidden"></section>
+    <section id="tab-aula" class="hidden"></section>
+  </main>
+</div>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+// ====== Configuración ======
+const SUPABASE_URL = "https://txnzstzturpjzgvbbrku.supabase.co";
+const SUPABASE_KEY = "sb_publishable_rgoBWHsnkPa7DYgLMW_Aog_CY8qOx6H";
+const RESERVA_DEFAULT = 50000;
+const CUPO_DEFAULT = 6;
+// Todo se cobra en efectivo o por transferencia, sin comisión
+const CANALES = [
+  {id:"Transferencia", com:0},
+  {id:"Efectivo", com:0},
+];
+const MEDIOS = ["Transferencia","Efectivo"];
+const CATS_EGRESO = ["Alquiler","Profesora","Expensas","Servicios","Compra de insumos","Gastos varios","Otros"];
+const CATS_INGRESO = ["Curso online","Otros ingresos"];
+const CATS_PRODUCTO = ["Telas","Mercería","Kits","Cursos online","Otros"];
+const DIAS = ["","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
+const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+
+// ====== Utilidades ======
+const $ = (s, el=document) => el.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => (n==null||isNaN(n)) ? "—" : "$ " + Math.round(Number(n)).toLocaleString("es-AR");
+const hoy = () => { const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const mesDe = f => String(f||"").slice(0,7);
+const mesLabel = m => { const [y,mm]=m.split("-"); return MESES[+mm-1]+" "+y; };
+const mesMas = (m,k) => { let [y,mm]=m.split("-").map(Number); mm+=k; while(mm>12){mm-=12;y++} while(mm<1){mm+=12;y--} return y+"-"+String(mm).padStart(2,"0"); };
+const turnoLabel = t => `${DIAS[t.dia_orden]||t.dia} ${t.hora_desde} a ${t.hora_hasta} hs`;
+const turnoCorto = t => `${(DIAS[t.dia_orden]||t.dia).slice(0,3)} ${t.hora_desde}–${t.hora_hasta}`;
+const num = v => { if(v===""||v==null) return null; const n=Number(String(v).replace(/\./g,"").replace(",",".")); return isNaN(n)?null:n; };
+function toast(msg, err){ const t=document.createElement("div"); t.className="toast"+(err?" err":""); t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(), err?5000:2400); }
+function colorFor(s){ let h=0; for(const c of String(s)) h=(h*31+c.charCodeAt(0))%360; return `hsl(${h} 28% 56%)`; }
+function initials(s){ return String(s||"?").split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join(""); }
+
+// ====== Datos ======
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const D = {turnos:[],alumnas:[],inscripciones:[],pagos:[],movimientos:[],productos:[],ventas:[]};
+const UI = { tab: "aula", mes: hoy().slice(0,7), cart: [], canal: "Efectivo", prodQ: "", prodCat: "Todas", alQ: "", alFiltro: "activas", ventasMes: hoy().slice(0,7) };
+try { const t = localStorage.getItem("ec_tab"); if (t) UI.tab = t; } catch(e) {}
+
+async function fetchAll(table, order){
+  let all=[], from=0;
+  while(true){
+    const {data,error} = await sb.from(table).select("*").order(order||"id").range(from, from+999);
+    if(error) throw error;
+    all = all.concat(data); if(data.length<1000) break; from+=1000;
+  }
+  return all;
+}
+async function loadAll(){
+  const names = Object.keys(D);
+  const res = await Promise.all(names.map(n=>fetchAll(n)));
+  names.forEach((n,i)=>D[n]=res[i]);
+}
+async function run(promise, okMsg){
+  const {error, data} = await promise;
+  if(error){ toast(traducirError(error.message), true); throw error; }
+  if(okMsg) toast(okMsg);
+  return data;
+}
+function traducirError(m){
+  if(/cupo completo/i.test(m)) return m.replace(/^.*?(El turno)/,"$1");
+  if(/JWT|session/i.test(m)) return "Se venció la sesión. Volvé a entrar.";
+  if(/row-level security/i.test(m)) return "Tu usuario no tiene permiso para cargar datos.";
+  return "No se pudo guardar: "+m;
+}
+let reloadTimer=null;
+function scheduleReload(){ clearTimeout(reloadTimer); reloadTimer=setTimeout(async()=>{ try{ await loadAll(); render(); }catch(e){} }, 350); }
+async function refresh(){ await loadAll(); render(); }
+
+// ====== Derivados ======
+const alumnaById = id => D.alumnas.find(a=>a.id===id);
+const turnoById = id => D.turnos.find(t=>t.id===id);
+function turnosDe(aid){ return D.inscripciones.filter(i=>i.alumna_id===aid).map(i=>turnoById(i.turno_id)).filter(Boolean).sort(ordTurno); }
+function ordTurno(a,b){ return a.dia_orden-b.dia_orden || a.hora_desde-b.hora_desde; }
+function ocupantes(tid){ return D.inscripciones.filter(i=>i.turno_id===tid).map(i=>alumnaById(i.alumna_id)).filter(a=>a && a.estado!=="baja").sort((a,b)=>a.nombre.localeCompare(b.nombre)); }
+function libres(t){ return Math.max(0,(t.cupo_max||CUPO_DEFAULT) - ocupantes(t.id).length); }
+function pagosDeMes(m){ return D.pagos.filter(p=>p.mes===m); }
+
+// ====== Auth ======
+async function boot(){
+  const {data:{session}} = await sb.auth.getSession();
+  if(!session) return showLogin();
+  $("#whoEmail").textContent = session.user.email;
+  $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
+  try { await loadAll(); } catch(e){ toast(traducirError(e.message), true); }
+  render();
+  sb.channel("todo").on("postgres_changes",{event:"*",schema:"public"},scheduleReload).subscribe();
+}
+function showLogin(){ $("#app").classList.add("hidden"); $("#login").classList.remove("hidden"); }
+$("#loginForm").addEventListener("submit", async e=>{
+  e.preventDefault(); const f=new FormData(e.target); $("#loginErr").textContent="";
+  const {error} = await sb.auth.signInWithPassword({email:f.get("email").trim(), password:f.get("password")});
+  if(error){ $("#loginErr").textContent = "Mail o contraseña incorrectos."; return; }
+  boot();
+});
+$("#logout").addEventListener("click", async()=>{ await sb.auth.signOut(); location.reload(); });
+document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{ UI.tab=b.dataset.tab; try{localStorage.setItem("ec_tab",UI.tab)}catch(e){} render(); window.scrollTo(0,0); }));
+
+// ====== Diálogo genérico ======
+function openDialog({title, body, actions, onOpen}){
+  const dlg=$("#dlg"), form=$("#dlgForm");
+  form.innerHTML = `<div class="dh"><h3>${esc(title)}</h3><button class="icon-btn" value="cancel" formnovalidate aria-label="Cerrar">✕</button></div>
+    <div class="db">${body}</div><div class="df">${actions}</div>`;
+  dlg.showModal(); if(onOpen) onOpen(form);
+  return form;
+}
+function closeDialog(){ $("#dlg").close(); }
+$("#dlg").addEventListener("click", e=>{ if(e.target.id==="dlg") closeDialog(); });
+
+// ====== Render ======
+function render(){
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===UI.tab));
+  ["market","admin","aula"].forEach(t=>$("#tab-"+t).classList.toggle("hidden", t!==UI.tab));
+  if(UI.tab==="market") renderMarket();
+  if(UI.tab==="admin") renderAdmin();
+  if(UI.tab==="aula") renderAula();
+}
+
+// ================= AULA =================
+function renderAula(){
+  const el=$("#tab-aula");
+  const activos=D.turnos.filter(t=>t.activo).sort(ordTurno);
+  const totalLibres=activos.reduce((s,t)=>s+libres(t),0);
+  const conLugar=activos.filter(t=>libres(t)>0);
+  const nAct=D.alumnas.filter(a=>a.estado==="activa").length, nRes=D.alumnas.filter(a=>a.estado==="reserva").length;
+  const dias=[...new Set(D.turnos.map(t=>t.dia_orden))].sort();
+  el.innerHTML = `
+  <div class="section">
+    <div class="section-head">
+      <h2>Aula</h2>
+      <button class="btn" id="btnCopiar">Copiar cupos libres</button>
+      <button class="btn primary" id="btnReserva">+ Nueva reserva</button>
+    </div>
+    <div class="kpis">
+      <div class="card kpi main"><div class="lab">Lugares libres</div><div class="val num">${totalLibres}</div><div class="sub">en ${conLugar.length} de ${activos.length} turnos activos</div></div>
+      <div class="card kpi"><div class="lab">Alumnas activas</div><div class="val num">${nAct}</div></div>
+      <div class="card kpi"><div class="lab">Reservas</div><div class="val num">${nRes}</div><div class="sub">pagaron la seña, falta empezar</div></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-head"><h3>Dónde hay lugar</h3></div>
+    <div class="free-strip">${conLugar.length? conLugar.map(t=>`<span class="pill ${libres(t)>=3?"ok":"warn"}">${esc(turnoCorto(t))} · ${libres(t)} ${libres(t)===1?"lugar":"lugares"}</span>`).join("") : `<span class="muted">No hay lugares libres en los turnos activos.</span>`}</div>
+  </div>
+  <div class="section">
+    <div class="section-head"><h3>Turnos</h3><button class="btn sm" id="btnTurno">+ Nuevo turno</button></div>
+    ${dias.length? dias.map(d=>{
+      const ts=D.turnos.filter(t=>t.dia_orden===d).sort(ordTurno);
+      return `<h3 class="muted" style="font-size:14px;margin:14px 0 8px;font-family:Inter">${esc(DIAS[d])}</h3><div class="turnos">${ts.map(turnoCard).join("")}</div>`;
+    }).join("") : `<div class="card empty">Todavía no hay turnos. Creá el primero con “+ Nuevo turno”.</div>`}
+  </div>
+  <div class="section">
+    <div class="section-head">
+      <h3>Alumnas</h3>
+      <div class="seg" id="alFiltro">${["activas","reservas","bajas","todas"].map(f=>`<button type="button" data-f="${f}" aria-pressed="${UI.alFiltro===f}">${f[0].toUpperCase()+f.slice(1)}</button>`).join("")}</div>
+      <input class="search" id="alQ" placeholder="Buscar alumna…" value="${esc(UI.alQ)}">
+      <button class="btn sm" id="btnAlumna">+ Alumna</button>
+    </div>
+    <div class="card scroll-x" id="alTabla"></div>
+  </div>`;
+  renderAlumnasTabla();
+  $("#btnReserva").onclick=()=>dlgReserva();
+  $("#btnTurno").onclick=()=>dlgTurno();
+  $("#btnAlumna").onclick=()=>dlgAlumna();
+  $("#btnCopiar").onclick=()=>{
+    const txt = conLugar.length ? "Cupos disponibles en El Cuartito:\n"+conLugar.map(t=>`• ${turnoLabel(t)}: ${libres(t)} ${libres(t)===1?"lugar":"lugares"}`).join("\n") : "Por ahora no hay cupos disponibles.";
+    navigator.clipboard?.writeText(txt).then(()=>toast("Copiado. Lo podés pegar en Instagram."),()=>toast("No se pudo copiar",true));
+  };
+  $("#alQ").oninput=e=>{UI.alQ=e.target.value; renderAlumnasTabla();};
+  el.querySelectorAll("#alFiltro button").forEach(b=>b.onclick=()=>{UI.alFiltro=b.dataset.f; renderAula();});
+  el.querySelectorAll("[data-alumna]").forEach(x=>x.onclick=()=>dlgAlumna(alumnaById(+x.dataset.alumna)));
+  el.querySelectorAll("[data-turno-edit]").forEach(x=>x.onclick=e=>{e.stopPropagation(); dlgTurno(turnoById(+x.dataset.turnoEdit));});
+  el.querySelectorAll("[data-turno-add]").forEach(x=>x.onclick=()=>dlgAgregarATurno(turnoById(+x.dataset.turnoAdd)));
+}
+function turnoCard(t){
+  const occ=ocupantes(t.id), max=t.cupo_max||CUPO_DEFAULT, free=max-occ.length;
+  const seats=Array.from({length:max},(_,i)=>{ const a=occ[i]; return `<span class="seat ${a?(a.estado==="reserva"?"res":"on"):""}"></span>`; }).join("");
+  return `<div class="card turno ${t.activo?"":"off"}">
+    <div class="t-head">
+      <div class="t-title"><b>${t.hora_desde} a ${t.hora_hasta} hs</b><span class="small muted">${esc(DIAS[t.dia_orden])}${t.nota?" · "+esc(t.nota):""}</span></div>
+      ${!t.activo?`<span class="pill">Inactivo</span>`: free<=0?`<span class="pill bad">Completo</span>`:`<span class="pill ${free>=3?"ok":"warn"}">${free} libre${free===1?"":"s"}</span>`}
+      <button class="icon-btn" data-turno-edit="${t.id}" title="Editar turno" aria-label="Editar turno">✎</button>
+    </div>
+    <div class="seats" aria-label="${occ.length} de ${max} ocupados">${seats}</div>
+    <ul>
+      ${occ.map(a=>`<li data-alumna="${a.id}"><span class="n">${esc(a.nombre)}</span>${a.estado==="reserva"?`<span class="pill warn">Reserva</span>`:""}</li>`).join("")}
+      ${free>0&&t.activo?`<li class="libre">${free} ${free===1?"lugar libre":"lugares libres"}</li>`:""}
+    </ul>
+    ${free>0&&t.activo?`<button class="btn sm" data-turno-add="${t.id}">+ Agregar alumna</button>`:""}
+  </div>`;
+}
+function renderAlumnasTabla(){
+  const q=UI.alQ.trim().toLowerCase();
+  const fmap={activas:["activa"],reservas:["reserva"],bajas:["baja"],todas:["activa","reserva","baja"]};
+  const list=D.alumnas.filter(a=>fmap[UI.alFiltro].includes(a.estado) && (!q || a.nombre.toLowerCase().includes(q) || String(a.whatsapp||"").includes(q))).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  const box=$("#alTabla");
+  if(!list.length){ box.innerHTML=`<div class="empty">No hay alumnas para mostrar.</div>`; return; }
+  box.innerHTML=`<table class="list"><thead><tr><th>Nombre</th><th>Turnos</th><th>Estado</th><th class="r">Cuota</th><th>WhatsApp</th></tr></thead><tbody>
+  ${list.map(a=>{ const ts=turnosDe(a.id); return `<tr data-alumna="${a.id}" style="cursor:pointer">
+    <td><b>${esc(a.nombre)}</b>${a.notas?`<div class="small muted">${esc(a.notas)}</div>`:""}</td>
+    <td class="small">${ts.length?ts.map(t=>esc(turnoCorto(t))).join("<br>"):`<span class="muted">—</span>`}</td>
+    <td>${estadoPill(a.estado)}</td>
+    <td class="r num">${money(a.precio_mensual)}</td>
+    <td class="small">${esc(a.whatsapp||"")}</td></tr>`;}).join("")}
+  </tbody></table>`;
+  box.querySelectorAll("[data-alumna]").forEach(x=>x.onclick=()=>dlgAlumna(alumnaById(+x.dataset.alumna)));
+}
+function estadoPill(e){ return e==="activa"?`<span class="pill ok">Activa</span>`:e==="reserva"?`<span class="pill warn">Reserva</span>`:`<span class="pill">Baja</span>`; }
+function turnoOptions(selectedIds=[], soloConLugar=true){
+  return D.turnos.filter(t=>t.activo).sort(ordTurno).map(t=>{
+    const sel=selectedIds.includes(t.id), full=libres(t)<=0 && !sel;
+    return `<label class="${full?"full":""}"><input type="checkbox" name="turno" value="${t.id}" ${sel?"checked":""} ${full&&soloConLugar?"disabled":""}> ${esc(turnoCorto(t))} <span class="muted">(${libres(t)})</span></label>`;
+  }).join("");
+}
+
+function dlgReserva(){
+  const f=openDialog({title:"Nueva reserva", body:`
+    <p class="small muted" style="margin:0">Anotá a la alumna nueva con su seña. Ocupa el lugar en el turno desde ahora.</p>
+    <label class="f"><span>Nombre y apellido</span><input name="nombre" required></label>
+    <div class="row"><label class="f"><span>WhatsApp</span><input name="whatsapp" inputmode="tel"></label><label class="f"><span>Instagram / mail</span><input name="email"></label></div>
+    <div><div class="small muted" style="margin-bottom:6px;font-weight:500">Turno (entre paréntesis, lugares libres)</div><div class="checks">${turnoOptions()}</div></div>
+    <div class="row"><label class="f"><span>Seña</span><input name="monto" inputmode="numeric" value="${RESERVA_DEFAULT}"></label>
+    <label class="f"><span>Medio</span><select name="medio">${MEDIOS.map(m=>`<option>${m}</option>`).join("")}</select></label>
+    <label class="f"><span>Fecha</span><input type="date" name="fecha" value="${hoy()}"></label></div>
+    <div class="row"><label class="f"><span>Modalidad</span><select name="modalidad"><option>1 vez por semana</option><option>2 veces por semana</option></select></label>
+    <label class="f"><span>Cuota mensual</span><input name="precio" inputmode="numeric" value="${precioSugerido()}"></label></div>`,
+    actions:`<button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">Guardar reserva</button>`});
+  f.onsubmit=async e=>{
+    e.preventDefault(); const fd=new FormData(f); const turnos=fd.getAll("turno").map(Number);
+    if(!turnos.length){ toast("Elegí al menos un turno", true); return; }
+    try{
+      const [al]=await run(sb.from("alumnas").insert({nombre:fd.get("nombre").trim(), whatsapp:fd.get("whatsapp")||null, email:fd.get("email")||null, modalidad:fd.get("modalidad"), precio_mensual:num(fd.get("precio")), estado:"reserva", fecha_alta:fd.get("fecha")}).select());
+      try { await run(sb.from("inscripciones").insert(turnos.map(t=>({alumna_id:al.id, turno_id:t})))); }
+      catch(err){ await sb.from("alumnas").delete().eq("id",al.id); return; }
+      const monto=num(fd.get("monto"));
+      if(monto) await run(sb.from("pagos").insert({alumna_id:al.id, mes:mesDe(fd.get("fecha")), fecha:fd.get("fecha"), monto, concepto:"reserva", medio:fd.get("medio")}));
+      closeDialog(); toast("Reserva guardada"); refresh();
+    }catch(err){}
+  };
+}
+function precioSugerido(){
+  const act=D.alumnas.filter(a=>a.estado==="activa" && /1 vez/.test(a.modalidad||"") && a.precio_mensual).map(a=>a.precio_mensual);
+  if(!act.length) return "";
+  const c={}; act.forEach(p=>c[p]=(c[p]||0)+1); return Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0];
+}
+
+function dlgAlumna(a){
+  const nueva=!a; a=a||{estado:"activa",modalidad:"1 vez por semana",precio_mensual:precioSugerido()};
+  const mis=nueva?[]:turnosDe(a.id).map(t=>t.id);
+  const pagos=nueva?[]:D.pagos.filter(p=>p.alumna_id===a.id).sort((x,y)=>y.mes.localeCompare(x.mes)||String(y.fecha).localeCompare(String(x.fecha)));
+  const f=openDialog({title: nueva?"Nueva alumna":a.nombre, body:`
+    <div class="row"><label class="f"><span>Nombre y apellido</span><input name="nombre" required value="${esc(a.nombre)}"></label>
+    <label class="f" style="flex:0 1 150px"><span>Estado</span><select name="estado">${["reserva","activa","baja"].map(s=>`<option value="${s}" ${a.estado===s?"selected":""}>${s[0].toUpperCase()+s.slice(1)}</option>`).join("")}</select></label></div>
+    <div class="row"><label class="f"><span>WhatsApp</span><input name="whatsapp" value="${esc(a.whatsapp)}" inputmode="tel"></label><label class="f"><span>Mail / Instagram</span><input name="email" value="${esc(a.email)}"></label><label class="f"><span>Barrio</span><input name="barrio" value="${esc(a.barrio)}"></label></div>
+    <div class="row"><label class="f"><span>Modalidad</span><select name="modalidad">${["1 vez por semana","2 veces por semana","Otra"].map(m=>`<option ${a.modalidad===m?"selected":""}>${m}</option>`).join("")}</select></label>
+    <label class="f"><span>Cuota mensual</span><input name="precio" inputmode="numeric" value="${esc(a.precio_mensual??"")}"></label>
+    <label class="f"><span>Fecha de alta</span><input type="date" name="fecha_alta" value="${esc(a.fecha_alta||(nueva?hoy():""))}"></label></div>
+    <div><div class="small muted" style="margin-bottom:6px;font-weight:500">Turnos (entre paréntesis, lugares libres)</div><div class="checks">${turnoOptions(mis)}</div></div>
+    <label class="f"><span>Notas</span><textarea name="notas" rows="2">${esc(a.notas)}</textarea></label>
+    ${nueva?"":`<div><div class="section-head" style="margin:4px 0 6px"><h3 style="font-size:15px">Pagos</h3><button type="button" class="btn sm" id="dlgPago">+ Registrar pago</button></div>
+      ${pagos.length?`<div class="card scroll-x"><table class="list"><tbody>${pagos.map(p=>`<tr><td class="small" style="text-transform:capitalize">${esc(mesLabel(p.mes))}</td><td class="small">${p.concepto==="reserva"?`<span class="pill warn">Seña</span>`:esc(p.concepto==="cuota"?"Cuota":"Otro")}${p.medio?` · ${esc(p.medio)}`:""}</td><td class="r num">${money(p.monto)}</td><td class="r"><button type="button" class="icon-btn" data-del-pago="${p.id}" aria-label="Borrar pago">✕</button></td></tr>`).join("")}</tbody></table></div>`:`<p class="small muted">Sin pagos registrados.</p>`}</div>`}`,
+    actions:`${nueva?"":`<button type="button" class="btn danger left" id="dlgBorrar">Borrar</button>`}<button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">Guardar</button>`});
+  if(!nueva){
+    $("#dlgPago",f).onclick=()=>{ closeDialog(); dlgPago(a, UI.mes); };
+    f.querySelectorAll("[data-del-pago]").forEach(b=>b.onclick=async()=>{ if(!confirm("¿Borrar este pago?")) return; await run(sb.from("pagos").delete().eq("id",+b.dataset.delPago),"Pago borrado"); await refresh(); dlgAlumna(alumnaById(a.id)); });
+    $("#dlgBorrar",f).onclick=async()=>{ if(!confirm(`¿Borrar a ${a.nombre} y sacarla de sus turnos? Sus pagos quedan registrados. Si dejó el curso, mejor ponela en estado Baja.`)) return; await run(sb.from("alumnas").delete().eq("id",a.id),"Alumna borrada"); closeDialog(); refresh(); };
+  }
+  f.onsubmit=async e=>{
+    e.preventDefault(); const fd=new FormData(f);
+    const estado=fd.get("estado");
+    const row={nombre:fd.get("nombre").trim(), estado, whatsapp:fd.get("whatsapp")||null, email:fd.get("email")||null, barrio:fd.get("barrio")||null, modalidad:fd.get("modalidad"), precio_mensual:num(fd.get("precio")), fecha_alta:fd.get("fecha_alta")||null, notas:fd.get("notas")||null};
+    if(estado==="baja" && a.estado!=="baja") row.fecha_baja=hoy();
+    if(estado!=="baja") row.fecha_baja=null;
+    const want=fd.getAll("turno").map(Number);
+    try{
+      let id=a.id;
+      if(nueva){ const [r]=await run(sb.from("alumnas").insert(row).select()); id=r.id; }
+      else await run(sb.from("alumnas").update(row).eq("id",id));
+      const quitar=mis.filter(t=>!want.includes(t)), agregar=want.filter(t=>!mis.includes(t));
+      if(quitar.length) await run(sb.from("inscripciones").delete().eq("alumna_id",id).in("turno_id",quitar));
+      if(agregar.length) await run(sb.from("inscripciones").insert(agregar.map(t=>({alumna_id:id,turno_id:t}))));
+      closeDialog(); toast("Guardado"); refresh();
+    }catch(err){ refresh(); }
+  };
+}
+function dlgAgregarATurno(t){
+  const disp=D.alumnas.filter(a=>a.estado!=="baja" && !D.inscripciones.some(i=>i.alumna_id===a.id&&i.turno_id===t.id)).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  const f=openDialog({title:"Agregar a "+turnoLabel(t), body:`
+    <label class="f"><span>Alumna existente</span><select name="alumna"><option value="">Elegí una alumna…</option>${disp.map(a=>`<option value="${a.id}">${esc(a.nombre)}${turnosDe(a.id).length?" ("+esc(turnosDe(a.id).map(turnoCorto).join(", "))+")":" (sin turno)"}</option>`).join("")}</select></label>
+    <p class="small muted" style="margin:0">¿Es nueva? Cerrá esto y usá “+ Nueva reserva”, así queda anotada la seña.</p>`,
+    actions:`<button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">Agregar</button>`});
+  f.onsubmit=async e=>{ e.preventDefault(); const id=+new FormData(f).get("alumna"); if(!id) return;
+    try{ await run(sb.from("inscripciones").insert({alumna_id:id,turno_id:t.id}),"Agregada al turno"); closeDialog(); refresh(); }catch(err){} };
+}
+function dlgTurno(t){
+  const nuevo=!t; t=t||{dia_orden:1,hora_desde:9,hora_hasta:11,cupo_max:CUPO_DEFAULT,activo:true};
+  const occ=nuevo?0:ocupantes(t.id).length;
+  const f=openDialog({title:nuevo?"Nuevo turno":"Editar turno", body:`
+    <div class="row"><label class="f"><span>Día</span><select name="dia">${DIAS.slice(1).map((d,i)=>`<option value="${i+1}" ${t.dia_orden===i+1?"selected":""}>${d}</option>`).join("")}</select></label>
+    <label class="f"><span>Desde (hora)</span><input name="desde" type="number" min="7" max="22" value="${t.hora_desde}" required></label>
+    <label class="f"><span>Hasta (hora)</span><input name="hasta" type="number" min="8" max="23" value="${t.hora_hasta}" required></label></div>
+    <div class="row"><label class="f"><span>Cupo máximo</span><input name="cupo" type="number" min="1" max="20" value="${t.cupo_max}"></label>
+    <label class="f"><span>Estado</span><select name="activo"><option value="1" ${t.activo?"selected":""}>Activo</option><option value="0" ${!t.activo?"selected":""}>Inactivo</option></select></label></div>
+    <label class="f"><span>Nota (opcional)</span><input name="nota" value="${esc(t.nota)}" placeholder="Ej: nivel avanzado"></label>
+    ${!nuevo&&occ?`<p class="small muted" style="margin:0">Tiene ${occ} alumna${occ===1?"":"s"} anotada${occ===1?"":"s"}.</p>`:""}`,
+    actions:`${!nuevo&&!occ?`<button type="button" class="btn danger left" id="delTurno">Borrar turno</button>`:""}<button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">Guardar</button>`});
+  const del=$("#delTurno",f); if(del) del.onclick=async()=>{ if(!confirm("¿Borrar este turno?")) return; await run(sb.from("turnos").delete().eq("id",t.id),"Turno borrado"); closeDialog(); refresh(); };
+  f.onsubmit=async e=>{ e.preventDefault(); const fd=new FormData(f); const d=+fd.get("dia");
+    const row={dia:DIAS[d], dia_orden:d, hora_desde:+fd.get("desde"), hora_hasta:+fd.get("hasta"), cupo_max:+fd.get("cupo")||CUPO_DEFAULT, activo:fd.get("activo")==="1", nota:fd.get("nota")||null};
+    try{ if(nuevo) await run(sb.from("turnos").insert(row),"Turno creado"); else await run(sb.from("turnos").update(row).eq("id",t.id),"Turno guardado"); closeDialog(); refresh(); }catch(err){} };
+}
+
+// ================= ADMINISTRACIÓN =================
+function resumenMes(m){
+  const pg=pagosDeMes(m);
+  const cuotas=pg.filter(p=>p.concepto!=="reserva").reduce((s,p)=>s+Number(p.monto),0);
+  const senas=pg.filter(p=>p.concepto==="reserva").reduce((s,p)=>s+Number(p.monto),0);
+  const vs=D.ventas.filter(v=>mesDe(v.fecha)===m);
+  const ventas=vs.reduce((s,v)=>s+Number(v.subtotal)-Number(v.comision||0),0);
+  const mv=D.movimientos.filter(x=>mesDe(x.fecha)===m);
+  const otros=mv.filter(x=>x.tipo==="ingreso").reduce((s,x)=>s+Number(x.monto),0);
+  const egresos=mv.filter(x=>x.tipo==="egreso").reduce((s,x)=>s+Number(x.monto),0);
+  const ingresos=cuotas+senas+ventas+otros;
+  return {cuotas,senas,ventas,otros,egresos,ingresos,balance:ingresos-egresos,nVentas:vs.length};
+}
+function renderAdmin(){
+  const el=$("#tab-admin"), m=UI.mes, r=resumenMes(m);
+  const pg=pagosDeMes(m);
+  // quién debe cuota este mes: activas
+  const activas=D.alumnas.filter(a=>a.estado==="activa").sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  const pagoDe=a=>pg.filter(p=>p.alumna_id===a.id && p.concepto!=="reserva");
+  const pagaron=activas.filter(a=>pagoDe(a).length);
+  const pendientes=activas.filter(a=>!pagoDe(a).length);
+  const debe=pendientes.reduce((s,a)=>s+Number(a.precio_mensual||0),0);
+  const mv=D.movimientos.filter(x=>mesDe(x.fecha)===m).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))||b.id-a.id);
+  const senas=pg.filter(p=>p.concepto==="reserva");
+  // resumen del año
+  const year=m.slice(0,4); const ms=Array.from({length:12},(_,i)=>`${year}-${String(i+1).padStart(2,"0")}`).map(x=>({m:x,...resumenMes(x)})).filter(x=>x.ingresos||x.egresos);
+  const maxAbs=Math.max(1,...ms.map(x=>Math.max(x.ingresos,x.egresos)));
+  el.innerHTML=`
+  <div class="section">
+    <div class="section-head">
+      <h2>Administración</h2>
+      <div class="month-nav"><button class="btn sm" id="mPrev" aria-label="Mes anterior">‹</button><span class="m">${esc(mesLabel(m))}</span><button class="btn sm" id="mNext" aria-label="Mes siguiente">›</button></div>
+    </div>
+    <div class="kpis">
+      <div class="card kpi main"><div class="lab">Balance del mes</div><div class="val num">${money(r.balance)}</div><div class="sub">ingresos menos gastos</div></div>
+      <div class="card kpi"><div class="lab">Cuotas</div><div class="val num">${money(r.cuotas)}</div><div class="sub">${pagaron.length} de ${activas.length} activas pagaron</div></div>
+      <div class="card kpi"><div class="lab">Señas de reservas</div><div class="val num">${money(r.senas)}</div><div class="sub">${senas.length} reserva${senas.length===1?"":"s"}</div></div>
+      <div class="card kpi"><div class="lab">Ventas Market</div><div class="val num">${money(r.ventas)}</div><div class="sub">${r.nVentas} venta${r.nVentas===1?"":"s"}, neto de comisiones</div></div>
+      ${r.otros?`<div class="card kpi"><div class="lab">Otros ingresos</div><div class="val num">${money(r.otros)}</div></div>`:""}
+      <div class="card kpi"><div class="lab">Gastos</div><div class="val num">${money(r.egresos)}</div><div class="sub">alquiler, servicios, profesora…</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h3>Cuotas de ${esc(mesLabel(m))}</h3>
+      ${pendientes.length?`<span class="pill warn">Faltan ${pendientes.length} · ${money(debe)}</span>`:activas.length?`<span class="pill ok">Todas pagaron</span>`:""}
+      <input class="search" id="cuotaQ" placeholder="Buscar…">
+    </div>
+    <div class="card scroll-x"><table class="list" id="cuotasTabla"><thead><tr><th>Alumna</th><th>Turno</th><th class="r">Cuota</th><th>Estado</th><th></th></tr></thead><tbody>
+      ${[...pendientes,...pagaron].map(a=>{ const ps=pagoDe(a); const tot=ps.reduce((s,p)=>s+Number(p.monto),0);
+        return `<tr data-n="${esc(a.nombre.toLowerCase())}"><td><b>${esc(a.nombre)}</b></td><td class="small">${esc(turnosDe(a.id).map(turnoCorto).join(", ")||"—")}</td><td class="r num">${money(a.precio_mensual)}</td>
+        <td>${ps.length?`<span class="pill ok">Pagó ${money(tot)}</span>${ps[0].medio?` <span class="small muted">${esc(ps[0].medio)}</span>`:""}`:`<span class="pill warn">Pendiente</span>`}</td>
+        <td class="r">${ps.length?`<button class="btn sm ghost" data-ver="${a.id}">Ver</button>`:`<button class="btn sm primary" data-pagar="${a.id}">Registrar pago</button>`}</td></tr>`;}).join("") || `<tr><td colspan="5" class="empty">No hay alumnas activas.</td></tr>`}
+    </tbody></table></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h3>Gastos y otros ingresos</h3>
+      <button class="btn sm" id="copiarFijos">Copiar gastos de ${esc(mesLabel(mesMas(m,-1)))}</button>
+      <button class="btn sm primary" id="nuevoMov">+ Cargar gasto o ingreso</button>
+    </div>
+    <div class="card scroll-x">${mv.length?`<table class="list"><thead><tr><th>Fecha</th><th>Categoría</th><th>Detalle</th><th class="r">Monto</th><th></th></tr></thead><tbody>
+      ${mv.map(x=>`<tr><td class="small num">${esc(String(x.fecha).slice(8,10)+"/"+String(x.fecha).slice(5,7))}</td><td>${x.tipo==="ingreso"?`<span class="pill ok">${esc(x.categoria)}</span>`:`<span class="pill">${esc(x.categoria)}</span>`}</td><td class="small">${esc(x.descripcion||"")}${x.medio?` <span class="muted">· ${esc(x.medio)}</span>`:""}</td><td class="r num" style="${x.tipo==="ingreso"?"color:var(--ok)":""}">${x.tipo==="ingreso"?"+":"−"} ${money(x.monto)}</td><td class="r"><button class="icon-btn" data-mov="${x.id}" aria-label="Editar">✎</button></td></tr>`).join("")}
+      <tr><td></td><td></td><td class="small muted">Total gastos</td><td class="r num"><b>${money(r.egresos)}</b></td><td></td></tr>
+    </tbody></table>`:`<div class="empty">No hay gastos cargados en ${esc(mesLabel(m))}.</div>`}</div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h3>Resumen ${esc(year)}</h3><span class="small muted">Balance de cada mes</span></div>
+    <div class="card pad">${ms.length?`<div class="bars">${ms.map(x=>`<div class="bar-row"><span style="text-transform:capitalize">${esc(MESES[+x.m.slice(5)-1])}</span><div class="tr" title="Ingresos ${money(x.ingresos)} · Gastos ${money(x.egresos)}"><div class="fi ${x.balance<0?"neg":""}" style="width:${Math.max(2,Math.abs(x.balance)/maxAbs*100)}%"></div></div><span class="num r" style="text-align:right;${x.balance<0?"color:var(--bad)":""}">${money(x.balance)}</span></div>`).join("")}</div>
+      <p class="small muted" style="margin:12px 0 0">Ingresos totales del año: <b class="num">${money(ms.reduce((s,x)=>s+x.ingresos,0))}</b> · Gastos: <b class="num">${money(ms.reduce((s,x)=>s+x.egresos,0))}</b> · Balance: <b class="num">${money(ms.reduce((s,x)=>s+x.balance,0))}</b></p>`:`<div class="empty">Sin datos este año.</div>`}</div>
+  </div>`;
+  $("#mPrev").onclick=()=>{UI.mes=mesMas(UI.mes,-1);renderAdmin();};
+  $("#mNext").onclick=()=>{UI.mes=mesMas(UI.mes,1);renderAdmin();};
+  $("#cuotaQ").oninput=e=>{ const q=e.target.value.toLowerCase(); el.querySelectorAll("#cuotasTabla tbody tr[data-n]").forEach(tr=>tr.classList.toggle("hidden", !tr.dataset.n.includes(q))); };
+  el.querySelectorAll("[data-pagar]").forEach(b=>b.onclick=()=>dlgPago(alumnaById(+b.dataset.pagar), m));
+  el.querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>dlgAlumna(alumnaById(+b.dataset.ver)));
+  el.querySelectorAll("[data-mov]").forEach(b=>b.onclick=()=>dlgMov(D.movimientos.find(x=>x.id===+b.dataset.mov)));
+  $("#nuevoMov").onclick=()=>dlgMov();
+  $("#copiarFijos").onclick=async()=>{
+    const prev=D.movimientos.filter(x=>mesDe(x.fecha)===mesMas(m,-1) && x.tipo==="egreso");
+    if(!prev.length){ toast("El mes anterior no tiene gastos cargados", true); return; }
+    if(!confirm(`Se van a copiar ${prev.length} gastos de ${mesLabel(mesMas(m,-1))} a ${mesLabel(m)}, con los mismos montos. Después podés editar cada uno. ¿Seguimos?`)) return;
+    try{ await run(sb.from("movimientos").insert(prev.map(x=>({fecha:m+"-01", tipo:"egreso", categoria:x.categoria, descripcion:x.descripcion, monto:x.monto, medio:x.medio}))),"Gastos copiados"); refresh(); }catch(e){}
+  };
+}
+function dlgPago(a, m){
+  const f=openDialog({title:"Pago de "+a.nombre, body:`
+    <div class="row"><label class="f"><span>Mes que paga</span><input type="month" name="mes" value="${m}" required></label>
+    <label class="f"><span>Monto</span><input name="monto" inputmode="numeric" value="${esc(a.precio_mensual??"")}" required></label></div>
+    <div class="row"><label class="f"><span>Medio</span><select name="medio">${MEDIOS.map(x=>`<option>${x}</option>`).join("")}</select></label>
+    <label class="f"><span>Fecha de pago</span><input type="date" name="fecha" value="${hoy()}"></label>
+    <label class="f"><span>Concepto</span><select name="concepto"><option value="cuota">Cuota</option><option value="reserva">Seña / reserva</option><option value="otro">Otro</option></select></label></div>
+    ${a.estado==="reserva"?`<label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="activar" checked style="width:auto"> Pasarla a alumna activa (empezó el curso)</label>`:""}
+    <label class="f"><span>Nota</span><input name="nota" placeholder="Opcional"></label>`,
+    actions:`<button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">Guardar pago</button>`});
+  f.onsubmit=async e=>{ e.preventDefault(); const fd=new FormData(f);
+    try{
+      await run(sb.from("pagos").insert({alumna_id:a.id, mes:fd.get("mes"), fecha:fd.get("fecha")||hoy(), monto:num(fd.get("monto")), medio:fd.get("medio"), concepto:fd.get("concepto"), nota:fd.get("nota")||null}));
+      if(fd.get("activar")) await run(sb.from("alumnas").update({estado:"activa"}).eq("id",a.id));
+      closeDialog(); toast("Pago registrado"); refresh();
+    }catch(err){}
+  };
+}
+function dlgMov(x){
+  const nuevo=!x; x=x||{tipo:"egreso",fecha: UI.mes===hoy().slice(0,7)?hoy():UI.mes+"-01", categoria:"Alquiler"};
+  const cats=t=>(t==="ingreso"?CATS_INGRESO:CATS_EGRESO).map(c=>`<option ${x.categoria===c?"selected":""}>${c}</option>`).join("");
+  const f=openDialog({title:nuevo?"Cargar gasto o ingreso":"Editar movimiento", body:`
+    <div class="seg" id="tipoSeg"><button type="button" data-t="egreso" aria-pressed="${x.tipo==="egreso"}">Gasto</button><button type="button" data-t="ingreso" aria-pressed="${x.tipo==="ingreso"}">Ingreso</button></div>
+    <input type="hidden" name="tipo" value="${x.tipo}">
+    <div class="row"><label class="f"><span>Categoría</span><select name="categoria" id="catSel">${cats(x.tipo)}</select></label>
+    <label class="f"><span>Monto</span><input name="monto" inputmode="decimal" value="${esc(x.monto??"")}" required></label></div>
+    <label class="f"><span>Detalle</span><input name="descripcion" value="${esc(x.descripcion)}" placeholder="Ej: Luz, Graciela noviembre, compra de hilos…"></label>
+    <div class="row"><label class="f"><span>Fecha</span><input type="date" name="fecha" value="${esc(x.fecha)}" required></label>
+    <label class="f"><span>Medio</span><select name="medio"><option value="">—</option>${MEDIOS.map(m=>`<option ${x.medio===m?"selected":""}>${m}</option>`).join("")}</select></label></div>
+    <p class="small muted" style="margin:0">Las cuotas y las ventas del Market se suman solas, no hace falta cargarlas acá.</p>`,
+    actions:`${nuevo?"":`<button type="button" class="btn danger left" id="delMov">Borrar</button>`}<button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">Guardar</button>`});
+  f.querySelectorAll("#tipoSeg button").forEach(b=>b.onclick=()=>{ f.tipo.value=b.dataset.t; f.querySelectorAll("#tipoSeg button").forEach(o=>o.setAttribute("aria-pressed",o===b)); $("#catSel",f).innerHTML=cats(b.dataset.t); });
+  const del=$("#delMov",f); if(del) del.onclick=async()=>{ if(!confirm("¿Borrar este movimiento?")) return; await run(sb.from("movimientos").delete().eq("id",x.id),"Borrado"); closeDialog(); refresh(); };
+  f.onsubmit=async e=>{ e.preventDefault(); const fd=new FormData(f);
+    const row={tipo:fd.get("tipo"), categoria:fd.get("categoria"), monto:num(fd.get("monto")), descripcion:fd.get("descripcion")||null, fecha:fd.get("fecha"), medio:fd.get("medio")||null};
+    if(row.monto==null){ toast("Revisá el monto", true); return; }
+    try{ if(nuevo) await run(sb.from("movimientos").insert(row),"Guardado"); else await run(sb.from("movimientos").update(row).eq("id",x.id),"Guardado"); closeDialog(); UI.mes=mesDe(row.fecha); refresh(); }catch(err){} };
+}
+
+// ================= MARKET =================
+function renderMarket(){
+  const el=$("#tab-market");
+  const cats=["Todas",...new Set([...CATS_PRODUCTO,...D.productos.map(p=>p.categoria)])].filter(c=>c==="Todas"||D.productos.some(p=>p.categoria===c));
+  el.innerHTML=`
+  <div class="section-head"><h2>Market</h2>
+    <input class="search" id="prodQ" placeholder="Buscar producto…" value="${esc(UI.prodQ)}">
+    <button class="btn sm" id="nuevoProd">+ Producto</button>
+  </div>
+  <div class="seg" id="catSeg" style="margin-bottom:14px;flex-wrap:wrap">${cats.map(c=>`<button type="button" data-c="${esc(c)}" aria-pressed="${UI.prodCat===c}">${esc(c)}</button>`).join("")}</div>
+  <div class="market">
+    <div><div class="catalog" id="catalog"></div></div>
+    <aside class="card pad cart" id="cart"></aside>
+  </div>
+  <div class="section" style="margin-top:28px">
+    <div class="section-head"><h3>Ventas</h3>
+      <div class="month-nav"><button class="btn sm" id="vPrev" aria-label="Mes anterior">‹</button><span class="m" style="font-size:16px;min-width:130px">${esc(mesLabel(UI.ventasMes))}</span><button class="btn sm" id="vNext" aria-label="Mes siguiente">›</button></div>
+    </div>
+    <div class="card scroll-x" id="ventasTabla"></div>
+  </div>`;
+  renderCatalog(); renderCart(); renderVentas();
+  $("#prodQ").oninput=e=>{UI.prodQ=e.target.value; renderCatalog();};
+  el.querySelectorAll("#catSeg button").forEach(b=>b.onclick=()=>{UI.prodCat=b.dataset.c; el.querySelectorAll("#catSeg button").forEach(o=>o.setAttribute("aria-pressed",o===b)); renderCatalog();});
+  $("#nuevoProd").onclick=()=>dlgProducto();
+  $("#vPrev").onclick=()=>{UI.ventasMes=mesMas(UI.ventasMes,-1);renderMarket();};
+  $("#vNext").onclick=()=>{UI.ventasMes=mesMas(UI.ventasMes,1);renderMarket();};
+}
+function renderCatalog(){
+  const q=UI.prodQ.trim().toLowerCase();
+  const list=D.productos.filter(p=>(UI.prodCat==="Todas"||p.categoria===UI.prodCat) && (!q || (p.nombre+" "+(p.variante||"")).toLowerCase().includes(q)))
+    .sort((a,b)=>(b.activo-a.activo)||a.categoria.localeCompare(b.categoria)||a.nombre.localeCompare(b.nombre));
+  const box=$("#catalog");
+  if(!list.length){ box.innerHTML=`<div class="card empty" style="grid-column:1/-1">No hay productos. Sumá uno con “+ Producto”.</div>`; return; }
+  box.innerHTML=list.map(p=>`<div class="card prod ${p.activo?"":"off"}" data-add="${p.id}" role="button" tabindex="0" aria-label="Agregar ${esc(p.nombre)} a la venta">
+    <div class="ph" style="background:${colorFor(p.nombre+(p.variante||""))}">${esc(initials(p.nombre))}<button class="edit" data-edit="${p.id}">Editar</button></div>
+    <div class="bd"><span class="nm">${esc(p.nombre)}</span>${p.variante?`<span class="vr">${esc(p.variante.length>60?p.variante.slice(0,58)+"…":p.variante)}</span>`:""}
+    <div class="pr"><b class="num">${p.precio!=null?money(p.precio):`<span class="muted" style="font-weight:500">Sin precio</span>`}</b><span class="small muted">${p.unidad==="metro"?"x metro":""}</span></div>
+    <div class="small muted">${!p.activo?"No a la venta":p.stock!=null?`Stock: ${Number(p.stock).toLocaleString("es-AR")}${p.unidad==="metro"?" m":""}`:""}</div></div>
+  </div>`).join("");
+  box.querySelectorAll("[data-edit]").forEach(b=>b.onclick=e=>{e.stopPropagation(); dlgProducto(D.productos.find(p=>p.id===+b.dataset.edit));});
+  box.querySelectorAll("[data-add]").forEach(c=>{ const add=()=>addToCart(D.productos.find(p=>p.id===+c.dataset.add)); c.onclick=add; c.onkeydown=e=>{ if(e.key==="Enter") add(); }; });
+}
+function addToCart(p){
+  if(!p.activo){ toast("Ese producto está marcado como no a la venta", true); return; }
+  const it=UI.cart.find(i=>i.producto_id===p.id);
+  if(it) it.cantidad+=1; else UI.cart.push({producto_id:p.id, nombre:p.nombre+(p.variante&&p.variante.length<40?" · "+p.variante:""), unidad:p.unidad, cantidad:1, precio:p.precio??0, costo:p.costo??null});
+  renderCart();
+}
+function renderCart(){
+  const box=$("#cart"); const canal=CANALES.find(c=>c.id===UI.canal)||CANALES[0];
+  const sub=UI.cart.reduce((s,i)=>s+i.cantidad*i.precio,0), com=Math.round(sub*canal.com);
+  box.innerHTML=`<h3>Nueva venta</h3>
+    ${UI.cart.length?`<div class="cart-items">${UI.cart.map((i,k)=>`<div class="ci">
+      <span style="font-weight:500">${esc(i.nombre)}</span><button class="icon-btn" data-rm="${k}" aria-label="Quitar">✕</button>
+      <span class="qty"><input data-q="${k}" inputmode="decimal" value="${i.cantidad}" aria-label="Cantidad"><span class="small muted">${i.unidad==="metro"?"m":"u."}</span></span>
+      <span class="pz"><input data-p="${k}" inputmode="numeric" value="${i.precio}" aria-label="Precio"></span>
+    </div>`).join("")}</div>`:`<p class="small muted">Tocá un producto del catálogo para sumarlo.</p>`}
+    <div class="grid">
+      <label class="f"><span>Cobrado por</span><select id="canal">${CANALES.map(c=>`<option ${c.id===UI.canal?"selected":""} value="${c.id}">${c.id}${c.com?` (−${Math.round(c.com*100)}%)`:""}</option>`).join("")}</select></label>
+      <div class="row"><label class="f"><span>Cliente</span><input id="vCliente" placeholder="Opcional"></label><label class="f"><span>Fecha</span><input type="date" id="vFecha" value="${hoy()}"></label></div>
+    </div>
+    <div class="totals">
+      <div><span class="muted">Subtotal</span><span class="num">${money(sub)}</span></div>
+      ${com?`<div><span class="muted">Comisión ${esc(canal.id)}</span><span class="num">− ${money(com)}</span></div>`:""}
+      <div class="big"><span>Te queda</span><span class="num">${money(sub-com)}</span></div>
+    </div>
+    <button class="btn primary" id="vGuardar" style="width:100%;justify-content:center;margin-top:12px;padding:11px" ${UI.cart.length?"":"disabled"}>Registrar venta</button>`;
+  box.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{UI.cart.splice(+b.dataset.rm,1); renderCart();});
+  box.querySelectorAll("[data-q]").forEach(i=>i.onchange=()=>{ const v=num(i.value); if(v>0) UI.cart[+i.dataset.q].cantidad=v; renderCart(); });
+  box.querySelectorAll("[data-p]").forEach(i=>i.onchange=()=>{ const v=num(i.value); if(v!=null) UI.cart[+i.dataset.p].precio=v; renderCart(); });
+  $("#canal").onchange=e=>{UI.canal=e.target.value; renderCart();};
+  $("#vGuardar").onclick=async()=>{
+    const fecha=$("#vFecha").value||hoy(), cliente=$("#vCliente").value.trim()||null;
+    try{
+      await run(sb.from("ventas").insert({fecha, cliente, canal:canal.id, items:UI.cart, subtotal:sub, comision:com}));
+      for(const i of UI.cart){ const p=D.productos.find(x=>x.id===i.producto_id); if(p && p.stock!=null) await sb.from("productos").update({stock:Number(p.stock)-i.cantidad}).eq("id",p.id); }
+      UI.cart=[]; toast("Venta registrada"); UI.ventasMes=mesDe(fecha); refresh();
+    }catch(e){}
+  };
+}
+function renderVentas(){
+  const vs=D.ventas.filter(v=>mesDe(v.fecha)===UI.ventasMes).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))||b.id-a.id);
+  const box=$("#ventasTabla");
+  if(!vs.length){ box.innerHTML=`<div class="empty">Sin ventas en ${esc(mesLabel(UI.ventasMes))}.</div>`; return; }
+  const tot=vs.reduce((s,v)=>s+Number(v.subtotal),0), com=vs.reduce((s,v)=>s+Number(v.comision||0),0);
+  let gan=0, ganOk=true; vs.forEach(v=>(v.items||[]).forEach(i=>{ if(i.costo==null) ganOk=false; else gan+=i.cantidad*(i.precio-i.costo); })); gan-=com;
+  box.innerHTML=`<table class="list"><thead><tr><th>Fecha</th><th>Detalle</th><th>Cobro</th><th class="r">Total</th><th class="r">Neto</th><th></th></tr></thead><tbody>
+    ${vs.map(v=>`<tr><td class="small num">${esc(String(v.fecha).slice(8,10)+"/"+String(v.fecha).slice(5,7))}</td><td class="small">${(v.items||[]).map(i=>`${esc(Number(i.cantidad).toLocaleString("es-AR"))}${i.unidad==="metro"?" m":" ×"} ${esc(i.nombre)}`).join("<br>")}${v.cliente?`<div class="muted">${esc(v.cliente)}</div>`:""}</td><td class="small">${esc(v.canal)}</td><td class="r num">${money(v.subtotal)}</td><td class="r num">${money(v.subtotal-(v.comision||0))}</td><td class="r"><button class="icon-btn" data-delv="${v.id}" aria-label="Borrar venta">✕</button></td></tr>`).join("")}
+    <tr><td></td><td class="small muted">${vs.length} venta${vs.length===1?"":"s"}${ganOk?` · ganancia estimada ${money(gan)}`:""}</td><td></td><td class="r num"><b>${money(tot)}</b></td><td class="r num"><b>${money(tot-com)}</b></td><td></td></tr>
+  </tbody></table>`;
+  box.querySelectorAll("[data-delv]").forEach(b=>b.onclick=async()=>{
+    const v=D.ventas.find(x=>x.id===+b.dataset.delv);
+    if(!confirm("¿Borrar esta venta? Si los productos llevan stock, se devuelve.")) return;
+    try{
+      await run(sb.from("ventas").delete().eq("id",v.id));
+      for(const i of (v.items||[])){ const p=D.productos.find(x=>x.id===i.producto_id); if(p && p.stock!=null) await sb.from("productos").update({stock:Number(p.stock)+Number(i.cantidad)}).eq("id",p.id); }
+      toast("Venta borrada"); refresh();
+    }catch(e){}
+  });
+}
+function dlgProducto(p){
+  const nuevo=!p; p=p||{categoria:UI.prodCat!=="Todas"?UI.prodCat:"Mercería", unidad:"unidad", activo:true};
+  const f=openDialog({title:nuevo?"Nuevo producto":"Editar producto", body:`
+    <div class="row"><label class="f"><span>Nombre</span><input name="nombre" required value="${esc(p.nombre)}"></label><label class="f"><span>Variante / color</span><input name="variante" value="${esc(p.variante)}"></label></div>
+    <div class="row"><label class="f"><span>Categoría</span><select name="categoria">${[...new Set([...CATS_PRODUCTO,p.categoria])].map(c=>`<option ${p.categoria===c?"selected":""}>${esc(c)}</option>`).join("")}</select></label>
+    <label class="f"><span>Se vende por</span><select name="unidad"><option value="unidad" ${p.unidad==="unidad"?"selected":""}>Unidad</option><option value="metro" ${p.unidad==="metro"?"selected":""}>Metro</option></select></label></div>
+    <div class="row"><label class="f"><span>Costo</span><input name="costo" inputmode="decimal" value="${esc(p.costo??"")}"></label><label class="f"><span>Precio de venta</span><input name="precio" inputmode="decimal" value="${esc(p.precio??"")}"></label><label class="f"><span>Stock (opcional)</span><input name="stock" inputmode="decimal" value="${esc(p.stock??"")}" placeholder="Sin control"></label></div>
+    <p class="small muted" id="margen" style="margin:0"></p>
+    <label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="activo" ${p.activo?"checked":""} style="width:auto"> A la venta</label>`,
+    actions:`${nuevo?"":`<button type="button" class="btn danger left" id="delProd">Borrar</button>`}<button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">Guardar</button>`});
+  const upd=()=>{ const c=num(f.costo.value), pr=num(f.precio.value); $("#margen",f).textContent = (c&&pr)?`Ganancia por ${f.unidad.value==="metro"?"metro":"unidad"}: ${money(pr-c)} (${Math.round((pr-c)/pr*100)}% del precio)`:""; };
+  f.costo.oninput=f.precio.oninput=upd; upd();
+  const del=$("#delProd",f); if(del) del.onclick=async()=>{ if(!confirm("¿Borrar este producto? Las ventas ya hechas no se tocan.")) return; await run(sb.from("productos").delete().eq("id",p.id),"Producto borrado"); closeDialog(); refresh(); };
+  f.onsubmit=async e=>{ e.preventDefault(); const fd=new FormData(f);
+    const row={nombre:fd.get("nombre").trim(), variante:fd.get("variante")||null, categoria:fd.get("categoria"), unidad:fd.get("unidad"), costo:num(fd.get("costo")), precio:num(fd.get("precio")), stock:num(fd.get("stock")), activo:!!fd.get("activo")};
+    try{ if(nuevo) await run(sb.from("productos").insert(row),"Producto creado"); else await run(sb.from("productos").update(row).eq("id",p.id),"Producto guardado"); closeDialog(); refresh(); }catch(err){} };
+}
+
+boot();
+</script>
+</body>
+</html>
