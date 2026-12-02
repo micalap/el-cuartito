@@ -93,6 +93,7 @@ label.f > span{font-weight:500}
 .search{max-width:280px}
 .seg{display:inline-flex;background:var(--surface-2);border-radius:10px;padding:3px}
 .seg button{border:0;background:transparent;padding:6px 10px;border-radius:8px;cursor:pointer;color:var(--muted);font-size:13px;font-weight:500}
+.mkview button{font-size:15px;padding:9px 18px;font-weight:600}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
 table.list{width:100%;border-collapse:collapse}
 table.list th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:left;font-weight:600;padding:8px 12px;border-bottom:1px solid var(--line)}
@@ -263,7 +264,7 @@ function initials(s){ return String(s||"?").split(/\s+/).filter(Boolean).slice(0
 // ====== Datos ======
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const D = {turnos:[],alumnas:[],inscripciones:[],pagos:[],movimientos:[],productos:[],ventas:[]};
-const UI = { fDia:"", fTurno:"", alTurno:"", tab: "aula", mes: hoy().slice(0,7), cart: [], canal: "Efectivo", prodQ: "", prodCat: "Todas", alQ: "", alFiltro: "activas", ventasMes: hoy().slice(0,7) };
+const UI = { fDia:"", fTurno:"", alTurno:"", tab: "aula", mes: hoy().slice(0,7), cart: [], canal: "Efectivo", prodQ: "", prodCat: "Todas", alQ: "", alFiltro: "activas", ventasMes: hoy().slice(0,7), mkView: "productos" };
 try { const t = localStorage.getItem("ec_tab"); if (t) UI.tab = t; } catch(e) {}
 
 async function fetchAll(table, order){
@@ -735,28 +736,30 @@ function dlgMov(x){
 function renderMarket(){
   const el=$("#tab-market");
   const cats=["Todas",...new Set([...CATS_PRODUCTO,...D.productos.map(p=>p.categoria)])].filter(c=>c==="Todas"||D.productos.some(p=>p.categoria===c));
+  const nVm=D.ventas.filter(v=>mesDe(v.fecha)===UI.ventasMes).length;
+  const enProd=UI.mkView!=="ventas";
   el.innerHTML=`
   <div class="section-head"><h2>Market</h2>
-    <input class="search" id="prodQ" placeholder="Buscar producto…" value="${esc(UI.prodQ)}">
-    <button class="btn sm" id="nuevoProd">+ Producto</button>
+    ${enProd?`<input class="search" id="prodQ" placeholder="Buscar producto…" value="${esc(UI.prodQ)}">
+    <button class="btn sm" id="nuevoProd">+ Producto</button>`:`<div class="month-nav"><button class="btn sm" id="vPrev" aria-label="Mes anterior">‹</button><span class="m" style="font-size:16px;min-width:130px">${esc(mesLabel(UI.ventasMes))}</span><button class="btn sm" id="vNext" aria-label="Mes siguiente">›</button></div>`}
   </div>
-  <div class="seg" id="catSeg" style="margin-bottom:14px;flex-wrap:wrap">${cats.map(c=>`<button type="button" data-c="${esc(c)}" aria-pressed="${UI.prodCat===c}">${esc(c)}</button>`).join("")}</div>
+  <div style="margin-bottom:16px"><div class="seg mkview" id="mkView"><button type="button" data-v="productos" aria-pressed="${enProd}">Mis productos</button><button type="button" data-v="ventas" aria-pressed="${!enProd}">Mis ventas${nVm?` · ${nVm}`:""}</button></div></div>
+  ${enProd?`<div class="seg" id="catSeg" style="margin-bottom:14px;flex-wrap:wrap">${cats.map(c=>`<button type="button" data-c="${esc(c)}" aria-pressed="${UI.prodCat===c}">${esc(c)}</button>`).join("")}</div>
   <div class="market">
     <div><div class="catalog" id="catalog"></div></div>
     <aside class="card pad cart" id="cart"></aside>
-  </div>
-  <div class="section" style="margin-top:28px">
-    <div class="section-head"><h3>Ventas</h3>
-      <div class="month-nav"><button class="btn sm" id="vPrev" aria-label="Mes anterior">‹</button><span class="m" style="font-size:16px;min-width:130px">${esc(mesLabel(UI.ventasMes))}</span><button class="btn sm" id="vNext" aria-label="Mes siguiente">›</button></div>
-    </div>
-    <div class="card scroll-x" id="ventasTabla"></div>
-  </div>`;
-  renderCatalog(); renderCart(); renderVentas();
-  $("#prodQ").oninput=e=>{UI.prodQ=e.target.value; renderCatalog();};
-  el.querySelectorAll("#catSeg button").forEach(b=>b.onclick=()=>{UI.prodCat=b.dataset.c; el.querySelectorAll("#catSeg button").forEach(o=>o.setAttribute("aria-pressed",o===b)); renderCatalog();});
-  $("#nuevoProd").onclick=()=>dlgProducto();
-  $("#vPrev").onclick=()=>{UI.ventasMes=mesMas(UI.ventasMes,-1);renderMarket();};
-  $("#vNext").onclick=()=>{UI.ventasMes=mesMas(UI.ventasMes,1);renderMarket();};
+  </div>`:`<div class="card scroll-x" id="ventasTabla"></div>`}`;
+  el.querySelectorAll("#mkView button").forEach(b=>b.onclick=()=>{UI.mkView=b.dataset.v; renderMarket();});
+  if(enProd){
+    renderCatalog(); renderCart();
+    $("#prodQ").oninput=e=>{UI.prodQ=e.target.value; renderCatalog();};
+    el.querySelectorAll("#catSeg button").forEach(b=>b.onclick=()=>{UI.prodCat=b.dataset.c; el.querySelectorAll("#catSeg button").forEach(o=>o.setAttribute("aria-pressed",o===b)); renderCatalog();});
+    $("#nuevoProd").onclick=()=>dlgProducto();
+  } else {
+    renderVentas();
+    $("#vPrev").onclick=()=>{UI.ventasMes=mesMas(UI.ventasMes,-1);renderMarket();};
+    $("#vNext").onclick=()=>{UI.ventasMes=mesMas(UI.ventasMes,1);renderMarket();};
+  }
 }
 function renderCatalog(){
   const q=UI.prodQ.trim().toLowerCase();
