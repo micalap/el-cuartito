@@ -374,6 +374,8 @@ function openDialog({title, body, actions, onOpen}){
 }
 function closeDialog(){ $("#dlg").close(); }
 $("#dlg").addEventListener("click", e=>{ if(e.target.id==="dlg") closeDialog(); });
+// Cerrar / Cancelar: siempre cierran, aunque el formulario tenga su propio onsubmit
+$("#dlg").addEventListener("click", e=>{ const b=e.target.closest("button[value=cancel]"); if(b){ e.preventDefault(); e.stopPropagation(); closeDialog(); } }, true);
 
 // ====== Render ======
 function render(){
