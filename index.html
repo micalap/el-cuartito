@@ -326,6 +326,11 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const D = {turnos:[],alumnas:[],inscripciones:[],pagos:[],movimientos:[],productos:[],ventas:[],parametros:[],solicitudes:[]};
 const PROFES=["Caro","Graciela"];
 const param=k=>(D.parametros.find(p=>p.clave===k)||{}).valor;
+// % de la cuota que se cobra un mes (ej. diciembre con 3 clases = 75%)
+// Cuota especial de un mes para todas (ej. diciembre con 3 clases = $71.250; 2 veces por semana paga el doble)
+const cuotaFija=m=>{ const v=num(param("cuota_fija_"+m)||""); return v>0?v:null; };
+const cuotaMes=(a,m)=>{ const f=cuotaFija(m); if(!f) return Number(a.precio_mensual||0); return /2 veces/.test(a.modalidad||"")?f*2:f; };
+const finClases=m=>param("fin_clases_"+m)||null;
 const UI = { fDia:"", fTurno:"", alTurno:"", tab: "aula", mes: hoy().slice(0,7), cart: [], canal: "Efectivo", prodQ: "", prodCat: "Todas", alQ: "", alFiltro: "activas", ventasMes: hoy().slice(0,7), mkView: "productos" };
 try { const t = localStorage.getItem("ec_tab"); if (t) UI.tab = t; } catch(e) {}
 
@@ -537,6 +542,7 @@ function dlgReserva(sol){
     <div class="row"><label class="f"><span>Modalidad</span><select name="modalidad"><option>1 vez por semana</option><option>2 veces por semana</option></select></label>
     <label class="f"><span>Cuota mensual</span><input name="precio" inputmode="numeric" value="${precioSugerido()}"></label></div>`,
     actions:`<button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">${sol?"Aceptar alumna":"Guardar reserva"}</button>`});
+  precioSegunModalidad(f);
   f.onsubmit=async e=>{
     e.preventDefault(); const fd=new FormData(f); const turnos=fd.getAll("turno").map(Number);
     if(!turnos.length){ toast("Elegí al menos un turno", true); return; }
@@ -551,11 +557,11 @@ function dlgReserva(sol){
     }catch(err){}
   };
 }
-function precioSugerido(){
-  const act=D.alumnas.filter(a=>a.estado==="activa" && /1 vez/.test(a.modalidad||"") && a.precio_mensual).map(a=>a.precio_mensual);
-  if(!act.length) return "";
-  const c={}; act.forEach(p=>c[p]=(c[p]||0)+1); return Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0];
-}
+// Precio para alumnas nuevas (vigente para las que arrancan desde febrero 2027)
+const PRECIOS_NUEVAS={"1 vez por semana":105000,"2 veces por semana":200000};
+function precioSugerido(modalidad){ return PRECIOS_NUEVAS[modalidad||"1 vez por semana"]??""; }
+function precioSegunModalidad(f){ const sel=f.querySelector('select[name=modalidad]'), inp=f.querySelector('input[name=precio]'); if(!sel||!inp) return;
+  sel.addEventListener("change",()=>{ const p=precioSugerido(sel.value); if(p) inp.value=p; }); }
 
 function dlgAlumna(a){
   const nueva=!a; a=a||{estado:"activa",modalidad:"1 vez por semana",precio_mensual:precioSugerido()};
@@ -638,7 +644,8 @@ function estadisticas(m){
 function horasProfe(m, profe){
   const [y,mo]=m.split("-").map(Number), dias=new Date(y,mo,0).getDate();
   const ts=D.turnos.filter(t=>t.activo && t.profe===profe).sort(ordTurno);
-  const det=ts.map(t=>{ let n=0; for(let d=1;d<=dias;d++) if(new Date(y,mo-1,d).getDay()===t.dia_orden) n++; return {t,n,hs:n*(t.hora_hasta-t.hora_desde)}; });
+  const fin=finClases(m), ult=fin?Math.min(dias,+fin.slice(8,10)):dias;
+  const det=ts.map(t=>{ let n=0; for(let d=1;d<=ult;d++) if(new Date(y,mo-1,d).getDay()===t.dia_orden) n++; return {t,n,hs:n*(t.hora_hasta-t.hora_desde)}; });
   return {det, clases:det.reduce((s,x)=>s+x.n,0), hs:det.reduce((s,x)=>s+x.hs,0)};
 }
 function seccionCaro(m){
@@ -688,7 +695,7 @@ function renderAdmin(){
   const activas=D.alumnas.filter(a=>a.estado==="activa").sort((a,b)=>a.nombre.localeCompare(b.nombre));
   const pagoDe=a=>pg.filter(p=>p.alumna_id===a.id && p.concepto!=="reserva");
   const pagado=a=>pagoDe(a).reduce((s,p)=>s+Number(p.monto),0);
-  const falta=a=>Math.max(0,Number(a.precio_mensual||0)-pagado(a));
+  const falta=a=>Math.max(0,cuotaMes(a,m)-pagado(a));
   const pagaron=activas.filter(a=>pagoDe(a).length && falta(a)===0);
   const pendientes=activas.filter(a=>!pagoDe(a).length || falta(a)>0);
   const debe=pendientes.reduce((s,a)=>s+falta(a),0);
@@ -728,6 +735,7 @@ function renderAdmin(){
       ${pendientes.length?`<span class="pill warn">Faltan ${pendientes.length} · ${money(debe)}</span>`:activas.length?`<span class="pill ok">Todas pagaron</span>`:""}
       <input class="search" id="cuotaQ" placeholder="Buscar alumna…">
     </div>
+    <div class="small muted" style="margin:-4px 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">Cuota especial de este mes para todas: $ <input id="cuotaFija" inputmode="numeric" value="${cuotaFija(m)??""}" placeholder="la de cada una" style="width:110px;padding:4px 6px;text-align:right">${cuotaFija(m)?` <span>(2 veces por semana: ${money(cuotaFija(m)*2)})</span>`:""}${finClases(m)?` · clases hasta el ${esc(finClases(m).slice(8,10)+"/"+finClases(m).slice(5,7))}`:""}</div>
     <div class="row filtros" style="margin-bottom:10px">
       <label class="f"><span>Día</span><select id="fDia"><option value="">Todos los días</option>${[...new Set(D.turnos.filter(t=>t.activo).map(t=>t.dia_orden))].sort().map(d=>`<option value="${d}" ${+UI.fDia===d?"selected":""}>${esc(DIAS[d])}</option>`).join("")}</select></label>
       <label class="f"><span>Turno</span><select id="fTurno"><option value="">Todos los turnos</option>${turnosDia.map(t=>`<option value="${t.id}" ${+UI.fTurno===t.id?"selected":""}>${esc(turnoLabel(t))} (${ocupantes(t.id).length})</option>`).join("")}</select></label>
@@ -736,7 +744,7 @@ function renderAdmin(){
     <div class="card scroll-box ${UI.cuotasOpen?"open":""}" id="cuotasBox"><table class="list" id="cuotasTabla"><thead><tr><th>Alumna</th><th>Turno</th><th class="r">Cuota</th><th>Estado</th><th></th></tr></thead><tbody>
       ${[...pendientes,...pagaron].filter(enFiltro).map(a=>{ const ps=pagoDe(a); const tot=pagado(a), fl=falta(a);
         const medios=[...new Set(ps.map(p=>p.medio).filter(x=>x&&x!=="Planilla"))].join(" + ");
-        return `<tr data-n="${esc(a.nombre.toLowerCase())}"><td><button class="linklike" data-ver="${a.id}"><b>${esc(a.nombre)}</b></button>${a.whatsapp?`<div class="small muted">${esc(a.whatsapp)}</div>`:""}</td><td class="small">${esc(turnosDe(a.id).map(turnoCorto).join(", ")||"—")}</td><td class="r num">${money(a.precio_mensual)}</td>
+        return `<tr data-n="${esc(a.nombre.toLowerCase())}"><td><button class="linklike" data-ver="${a.id}"><b>${esc(a.nombre)}</b></button>${a.whatsapp?`<div class="small muted">${esc(a.whatsapp)}</div>`:""}</td><td class="small">${esc(turnosDe(a.id).map(turnoCorto).join(", ")||"—")}</td><td class="r num">${money(cuotaMes(a,m))}</td>
         <td>${!ps.length?`<span class="pill warn">Pendiente</span>`: fl>0?`<span class="pill warn">Pagó ${money(tot)} · falta ${money(fl)}</span>`:`<span class="pill ok">Pagó ${money(tot)}</span>`}${medios?` <span class="small muted">${esc(medios)}</span>`:""}</td>
         <td class="r" style="white-space:nowrap">${fl>0||!ps.length?`<span class="qpay"><span class="small muted qlab">${ps.length?`Completar ${money(fl)}`:"Pagó con"}</span><button class="qbtn" data-qpay="${a.id}" data-medio="Efectivo" title="Marcar ${money(fl||a.precio_mensual)} en efectivo">💵 Efectivo</button><button class="qbtn" data-qpay="${a.id}" data-medio="Transferencia" title="Marcar ${money(fl||a.precio_mensual)} por transferencia">🏦 Transferencia</button><button class="qbtn ghost" data-qpart="${a.id}">Una parte / mixto</button></span>`:""}${ps.length?`<button class="btn sm ghost" data-pagos="${a.id}">Editar pago</button>`:""}<button class="icon-btn" data-ver="${a.id}" title="Editar alumna" aria-label="Editar alumna">✎</button></td></tr>`;}).join("") || `<tr><td colspan="5" class="empty">No hay alumnas para mostrar.</td></tr>`}
     </tbody></table></div>
@@ -796,13 +804,14 @@ function renderAdmin(){
       <p class="small muted" style="margin:12px 0 0">Ingresos totales del año: <b class="num">${money(ms.reduce((s,x)=>s+x.ingresos,0))}</b> · Gastos: <b class="num">${money(ms.reduce((s,x)=>s+x.egresos,0))}</b> · Balance: <b class="num">${money(ms.reduce((s,x)=>s+x.balance,0))}</b></p>`:`<div class="empty">Sin datos este año.</div>`}</div>
   </div>`;
   bindCaro(m);
+  $("#cuotaFija").onchange=async e=>{ const v=num(e.target.value); try{ await run(sb.from("parametros").upsert({clave:"cuota_fija_"+m, valor:v?String(v):"", updated_at:new Date().toISOString()}),v?"Cuota del mes actualizada":"Vuelve a la cuota de cada una"); refresh(); }catch(err){} };
   el.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{ const t=document.getElementById(b.dataset.go); if(t) window.scrollTo({top:t.getBoundingClientRect().top+window.scrollY-80, behavior:"smooth"}); });
   $("#cuotasExp").onclick=()=>{ UI.cuotasOpen=!UI.cuotasOpen; $("#cuotasBox").classList.toggle("open",UI.cuotasOpen); $("#cuotasExp").textContent=UI.cuotasOpen?"Achicar lista":"Expandir lista"; };
   $("#mPrev").onclick=()=>{UI.mes=mesMas(UI.mes,-1);renderAdmin();};
   $("#mNext").onclick=()=>{UI.mes=mesMas(UI.mes,1);renderAdmin();};
   $("#cuotaQ").oninput=e=>{ const q=e.target.value.toLowerCase(); el.querySelectorAll("#cuotasTabla tbody tr[data-n]").forEach(tr=>tr.classList.toggle("hidden", !tr.dataset.n.includes(q))); };
   el.querySelectorAll("[data-pagar]").forEach(b=>b.onclick=()=>dlgPago(alumnaById(+b.dataset.pagar), m));
-  const faltaDe=a=>{ const ya=pg.filter(p=>p.alumna_id===a.id && p.concepto!=="reserva").reduce((s,p)=>s+Number(p.monto),0); return Math.max(0,Number(a.precio_mensual||0)-ya); };
+  const faltaDe=a=>{ const ya=pg.filter(p=>p.alumna_id===a.id && p.concepto!=="reserva").reduce((s,p)=>s+Number(p.monto),0); return Math.max(0,cuotaMes(a,m)-ya); };
   const guardarPago=async(a,filas,btns)=>{ btns.forEach(x=>x.disabled=true);
     try{ await run(sb.from("pagos").insert(filas.map(f=>({alumna_id:a.id, mes:m, fecha:m===hoy().slice(0,7)?hoy():m+"-01", concepto:"cuota", ...f}))));
       if(a.estado==="reserva") await run(sb.from("alumnas").update({estado:"activa"}).eq("id",a.id));
@@ -846,9 +855,9 @@ function renderAdmin(){
 }
 function dlgPago(a, m){
   const ya=D.pagos.filter(p=>p.alumna_id===a.id && p.mes===m && p.concepto!=="reserva").reduce((s,p)=>s+Number(p.monto),0);
-  const sugerido=Math.max(0,Number(a.precio_mensual||0)-ya)||"";
+  const sugerido=Math.max(0,cuotaMes(a,m)-ya)||"";
   const f=openDialog({title:"Pago de "+a.nombre, body:`
-    ${ya?`<p class="small muted" style="margin:0">Ya pagó ${money(ya)} de ${money(a.precio_mensual)} este mes.</p>`:""}
+    ${ya?`<p class="small muted" style="margin:0">Ya pagó ${money(ya)} de ${money(cuotaMes(a,m))} este mes.</p>`:""}
     <div><div class="small muted" style="margin-bottom:6px;font-weight:500">¿Cómo pagó?</div>
     <div class="seg" id="medioSeg"><button type="button" data-m="Transferencia" aria-pressed="true">Transferencia</button><button type="button" data-m="Efectivo" aria-pressed="false">Efectivo</button><button type="button" data-m="Ambos" aria-pressed="false">Mitad y mitad</button></div></div>
     <div class="row"><label class="f" id="fTransf"><span>Transferencia</span><input name="transf" inputmode="numeric" value="${sugerido}"></label>
@@ -889,7 +898,7 @@ function dlgPago(a, m){
 function dlgPagosMes(a, m){
   const ps=D.pagos.filter(p=>p.alumna_id===a.id && p.mes===m).sort((x,y)=>x.id-y.id);
   const f=openDialog({title:`Pagos de ${a.nombre} · ${mesLabel(m)}`, body:`
-    <p class="small muted" style="margin:0">Corregí el monto, el medio o la fecha y tocá Guardar. Cuota: ${money(a.precio_mensual)}.</p>
+    <p class="small muted" style="margin:0">Corregí el monto, el medio o la fecha y tocá Guardar. Cuota de ${esc(mesLabel(m))}: ${money(cuotaMes(a,m))}.</p>
     ${ps.map(p=>`<div class="card pad" data-pid="${p.id}" style="display:grid;gap:8px">
       <div class="row"><label class="f"><span>Monto</span><input name="monto_${p.id}" inputmode="numeric" value="${esc(p.monto)}"></label>
       <label class="f"><span>Medio</span><select name="medio_${p.id}">${[...new Set([...MEDIOS, p.medio||""])].map(x=>`<option value="${esc(x)}" ${p.medio===x?"selected":""}>${esc(x||"Sin dato")}</option>`).join("")}</select></label>
