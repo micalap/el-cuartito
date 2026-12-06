@@ -157,6 +157,8 @@ table.list td.r,table.list th.r{text-align:right}
 .qbtn{border:1px solid var(--accent);background:var(--surface);color:var(--accent-strong);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
 .qbtn:hover{background:var(--accent);color:#fff}
 .qbtn.ghost{border-color:var(--border,#e6dccf);color:var(--muted);font-weight:500}
+.btn.baja{background:transparent;border:1px solid #e3c4c4;color:#a33;margin-left:6px;font-weight:600}
+.btn.baja:hover{background:#a33;color:#fff;border-color:#a33}
 .qbtn:disabled{opacity:.5;cursor:wait}
 .qrow td{background:#f8f2fc}
 @media (max-width:700px){
@@ -495,21 +497,29 @@ function turnoCard(t){
     ${free>0&&t.activo?`<button class="btn sm" data-turno-add="${t.id}">+ Agregar alumna</button>`:""}
   </div>`;
 }
+async function darDeBaja(a){
+  if(!a) return;
+  const ts=turnosDe(a.id).map(turnoCorto).join(", ");
+  if(!confirm(`¿Dar de baja a ${a.nombre}?${ts?`\n\nSe libera su lugar en ${ts}.`:""}\nNo se borran sus pagos: queda en la lista de Bajas y se puede reactivar desde su ficha.`)) return;
+  try{ await run(sb.from("alumnas").update({estado:"baja", fecha_baja:hoy()}).eq("id",a.id), `${a.nombre} quedó dada de baja`); refresh(); }catch(e){}
+}
 function renderAlumnasTabla(){
   const q=UI.alQ.trim().toLowerCase();
   const fmap={activas:["activa"],reservas:["reserva"],bajas:["baja"],todas:["activa","reserva","baja"]};
   const list=D.alumnas.filter(a=>fmap[UI.alFiltro].includes(a.estado) && (!UI.alTurno || D.inscripciones.some(i=>i.alumna_id===a.id&&i.turno_id===+UI.alTurno)) && (!q || a.nombre.toLowerCase().includes(q) || String(a.whatsapp||"").includes(q))).sort((a,b)=>a.nombre.localeCompare(b.nombre));
   const box=$("#alTabla");
   if(!list.length){ box.innerHTML=`<div class="empty">No hay alumnas para mostrar.</div>`; return; }
-  box.innerHTML=`<table class="list"><thead><tr><th>Nombre</th><th>Turnos</th><th>Estado</th><th class="r">Cuota</th><th>WhatsApp</th></tr></thead><tbody>
+  box.innerHTML=`<table class="list"><thead><tr><th>Nombre</th><th>Turnos</th><th>Estado</th><th class="r">Cuota</th><th>WhatsApp</th><th></th></tr></thead><tbody>
   ${list.map(a=>{ const ts=turnosDe(a.id); return `<tr data-alumna="${a.id}" style="cursor:pointer">
     <td><b>${esc(a.nombre)}</b>${a.notas?`<div class="small muted">${esc(a.notas)}</div>`:""}</td>
     <td class="small">${ts.length?ts.map(t=>esc(turnoCorto(t))).join("<br>"):`<span class="muted">—</span>`}</td>
     <td>${estadoPill(a.estado)}</td>
     <td class="r num">${money(a.precio_mensual)}</td>
-    <td class="small">${esc(a.whatsapp||"")}</td></tr>`;}).join("")}
+    <td class="small">${esc(a.whatsapp||"")}</td>
+    <td class="r">${a.estado!=="baja"?`<button class="btn sm baja" data-baja="${a.id}">Dar de baja</button>`:""}</td></tr>`;}).join("")}
   </tbody></table>`;
   box.querySelectorAll("[data-alumna]").forEach(x=>x.onclick=()=>dlgAlumna(alumnaById(+x.dataset.alumna)));
+  box.querySelectorAll("[data-baja]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); darDeBaja(alumnaById(+b.dataset.baja)); });
 }
 function estadoPill(e){ return e==="activa"?`<span class="pill ok">Activa</span>`:e==="reserva"?`<span class="pill warn">Reserva</span>`:`<span class="pill">Baja</span>`; }
 function turnoOptions(selectedIds=[], soloConLugar=true){
@@ -746,7 +756,7 @@ function renderAdmin(){
         const medios=[...new Set(ps.map(p=>p.medio).filter(x=>x&&x!=="Planilla"))].join(" + ");
         return `<tr data-n="${esc(a.nombre.toLowerCase())}"><td><button class="linklike" data-ver="${a.id}"><b>${esc(a.nombre)}</b></button>${a.whatsapp?`<div class="small muted">${esc(a.whatsapp)}</div>`:""}</td><td class="small">${esc(turnosDe(a.id).map(turnoCorto).join(", ")||"—")}</td><td class="r num">${money(cuotaMes(a,m))}</td>
         <td>${!ps.length?`<span class="pill warn">Pendiente</span>`: fl>0?`<span class="pill warn">Pagó ${money(tot)} · falta ${money(fl)}</span>`:`<span class="pill ok">Pagó ${money(tot)}</span>`}${medios?` <span class="small muted">${esc(medios)}</span>`:""}</td>
-        <td class="r" style="white-space:nowrap">${fl>0||!ps.length?`<span class="qpay"><span class="small muted qlab">${ps.length?`Completar ${money(fl)}`:"Pagó con"}</span><button class="qbtn" data-qpay="${a.id}" data-medio="Efectivo" title="Marcar ${money(fl||a.precio_mensual)} en efectivo">💵 Efectivo</button><button class="qbtn" data-qpay="${a.id}" data-medio="Transferencia" title="Marcar ${money(fl||a.precio_mensual)} por transferencia">🏦 Transferencia</button><button class="qbtn ghost" data-qpart="${a.id}">Una parte / mixto</button></span>`:""}${ps.length?`<button class="btn sm ghost" data-pagos="${a.id}">Editar pago</button>`:""}<button class="icon-btn" data-ver="${a.id}" title="Editar alumna" aria-label="Editar alumna">✎</button></td></tr>`;}).join("") || `<tr><td colspan="5" class="empty">No hay alumnas para mostrar.</td></tr>`}
+        <td class="r" style="white-space:nowrap">${fl>0||!ps.length?`<span class="qpay"><span class="small muted qlab">${ps.length?`Completar ${money(fl)}`:"Pagó con"}</span><button class="qbtn" data-qpay="${a.id}" data-medio="Efectivo" title="Marcar ${money(fl||a.precio_mensual)} en efectivo">💵 Efectivo</button><button class="qbtn" data-qpay="${a.id}" data-medio="Transferencia" title="Marcar ${money(fl||a.precio_mensual)} por transferencia">🏦 Transferencia</button><button class="qbtn ghost" data-qpart="${a.id}">Una parte / mixto</button></span>`:""}${ps.length?`<button class="btn sm ghost" data-pagos="${a.id}">Editar pago</button>`:""}<button class="icon-btn" data-ver="${a.id}" title="Editar alumna" aria-label="Editar alumna">✎</button><button class="btn sm baja" data-baja="${a.id}">Dar de baja</button></td></tr>`;}).join("") || `<tr><td colspan="5" class="empty">No hay alumnas para mostrar.</td></tr>`}
     </tbody></table></div>
     <div style="text-align:center;margin-top:8px"><button class="btn sm" id="cuotasExp">${UI.cuotasOpen?"Achicar lista":"Expandir lista"}</button></div>
   </div>
@@ -843,6 +853,7 @@ function renderAdmin(){
   $("#fHoy").onclick=()=>{ const d=new Date().getDay()||7; UI.fDia=String(d); UI.fTurno=""; UI.mes=hoy().slice(0,7); renderAdmin(); };
   const fl=$("#fLimpiar"); if(fl) fl.onclick=()=>{UI.fDia="";UI.fTurno="";renderAdmin();};
   el.querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>dlgAlumna(alumnaById(+b.dataset.ver)));
+  el.querySelectorAll("[data-baja]").forEach(b=>b.onclick=()=>darDeBaja(alumnaById(+b.dataset.baja)));
   el.querySelectorAll("[data-mov]").forEach(b=>b.onclick=()=>dlgMov(D.movimientos.find(x=>x.id===+b.dataset.mov)));
   el.querySelectorAll("[data-vermarket]").forEach(b=>b.onclick=()=>{UI.mkView="ventas"; UI.ventasMes=UI.mes; document.querySelector('nav.tabs button[data-tab="market"]').click();});
   $("#nuevoMov").onclick=()=>dlgMov();
