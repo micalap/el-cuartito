@@ -782,12 +782,12 @@ function renderAdmin(){
   </div>
 
   <div class="section" id="sec-caja">
-    <div class="section-head"><h3>Ingresos, gastos y estadísticas de ${esc(mesLabel(m))}</h3><span class="small muted">comparado con ${esc(mesLabel(mesMas(m,-1)))}</span></div>
+    <div class="section-head"><h3>Ingresos, gastos y estadísticas de ${esc(mesLabel(m))}</h3></div>
     <div class="card caja-uni">
     <div class="dash">
-      <div><div class="lab">Entró</div><div class="val num" style="color:var(--ok)">${money(r.ingresos)}</div><div class="small muted">Cuotas ${money(r.cuotas)} · Señas ${money(r.senas)} · Market ${money(r.ventas)}${r.otros?` · Otros ${money(r.otros)}`:""}</div></div>
-      <div><div class="lab">Salió</div><div class="val num">${money(r.egresos)}</div><div class="small muted">${Object.entries(egMovs.reduce((o,x)=>(o[x.categoria]=(o[x.categoria]||0)+Number(x.monto),o),{})).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`${esc(c)} ${money(v)}`).join(" · ")||"—"}</div></div>
-      <div><div class="lab">Quedó</div><div class="val num" style="${r.balance<0?"color:var(--bad)":""}">${money(r.balance)}</div><div class="small muted">Falta cobrar ${money(debe)} de ${pendientes.length} alumna${pendientes.length===1?"":"s"}</div></div>
+      <div><div class="lab">Entró</div><div class="val num" style="color:var(--ok)">${money(r.ingresos)}</div></div>
+      <div><div class="lab">Salió</div><div class="val num">${money(r.egresos)}</div></div>
+      <div><div class="lab">Quedó</div><div class="val num" style="${r.balance<0?"color:var(--bad)":""}">${money(r.balance)}</div></div>
     </div>
 
       <div class="uni-sep"></div>
