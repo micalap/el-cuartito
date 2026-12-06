@@ -235,6 +235,10 @@ table.list td.r,table.list th.r{text-align:right}
 /* bars */
 .bars{display:flex;flex-direction:column;gap:8px}
 .bar-row{display:grid;grid-template-columns:90px 1fr 120px;align-items:center;gap:10px;font-size:13px}
+.mes-det summary{list-style:none;cursor:pointer;padding:3px 0}.mes-det summary::-webkit-details-marker{display:none}
+.mes-det[open] summary{font-weight:700}
+.mes-desg{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;background:var(--surface-2);border-radius:10px;padding:12px 14px;margin:6px 0 10px;font-size:13px;line-height:1.7}
+@media (max-width:700px){.mes-desg{grid-template-columns:1fr}}
 .bar-row .tr{height:10px;background:var(--surface-2);border-radius:5px;overflow:hidden;position:relative}
 .bar-row .fi{height:100%;border-radius:5px;background:var(--accent)}
 .bar-row .fi.neg{background:var(--bad)}
@@ -813,10 +817,16 @@ function renderAdmin(){
 
   <div class="section" id="sec-anio">
     <div class="section-head"><h3>Resumen ${esc(year)}</h3><span class="small muted">Balance de cada mes</span></div>
-    <div class="card pad">${ms.length?`<div class="bars">${ms.map(x=>`<div class="bar-row"><span style="text-transform:capitalize">${esc(MESES[+x.m.slice(5)-1])}</span><div class="tr" title="Ingresos ${money(x.ingresos)} · Gastos ${money(x.egresos)}"><div class="fi ${x.balance<0?"neg":""}" style="width:${Math.max(2,Math.abs(x.balance)/maxAbs*100)}%"></div></div><span class="num r" style="text-align:right;${x.balance<0?"color:var(--bad)":""}">${money(x.balance)}</span></div>`).join("")}</div>
+    <div class="card pad">${ms.length?`<div class="bars">${ms.map(x=>{ const g=Object.entries(D.movimientos.filter(y=>mesDe(y.fecha)===x.m && y.tipo==="egreso").reduce((o,y)=>(o[y.categoria]=(o[y.categoria]||0)+Number(y.monto),o),{})).sort((p,q)=>q[1]-p[1]);
+        const npag=D.pagos.filter(p=>p.mes===x.m && p.concepto!=="reserva").length;
+        return `<details class="mes-det"><summary class="bar-row"><span style="text-transform:capitalize">${esc(MESES[+x.m.slice(5)-1])} <span class="muted small">▾</span></span><div class="tr" title="Ingresos ${money(x.ingresos)} · Gastos ${money(x.egresos)}"><div class="fi ${x.balance<0?"neg":""}" style="width:${Math.max(2,Math.abs(x.balance)/maxAbs*100)}%"></div></div><span class="num r" style="text-align:right;${x.balance<0?"color:var(--bad)":""}">${money(x.balance)}</span></summary>
+        <div class="mes-desg"><div><b>Entró ${money(x.ingresos)}</b><div>Cuotas: ${money(x.cuotas)} <span class="muted">(${npag} pagos)</span></div>${x.senas?`<div>Señas: ${money(x.senas)}</div>`:""}${x.ventas?`<div>Market: ${money(x.ventas)}</div>`:""}${x.otros?`<div>Otros ingresos: ${money(x.otros)}</div>`:""}</div>
+        <div><b>Salió ${money(x.egresos)}</b>${g.map(([c,v])=>`<div>${esc(c)}: ${money(v)}</div>`).join("")||"<div>—</div>"}</div>
+        <div><b>Quedó ${money(x.balance)}</b><div class="muted">Entró − Salió</div><button class="btn sm ghost" data-vermes="${x.m}" style="margin-top:6px">Ver ese mes</button></div></div></details>`;}).join("")}</div>
       <p class="small muted" style="margin:12px 0 0">Ingresos totales del año: <b class="num">${money(ms.reduce((s,x)=>s+x.ingresos,0))}</b> · Gastos: <b class="num">${money(ms.reduce((s,x)=>s+x.egresos,0))}</b> · Balance: <b class="num">${money(ms.reduce((s,x)=>s+x.balance,0))}</b></p>`:`<div class="empty">Sin datos este año.</div>`}</div>
   </div>`;
   bindCaro(m);
+  el.querySelectorAll("[data-vermes]").forEach(b=>b.onclick=()=>{ UI.mes=b.dataset.vermes; renderAdmin(); window.scrollTo(0,0); });
   $("#cuotaFija").onchange=async e=>{ const v=num(e.target.value); try{ await run(sb.from("parametros").upsert({clave:"cuota_fija_"+m, valor:v?String(v):"", updated_at:new Date().toISOString()}),v?"Cuota del mes actualizada":"Vuelve a la cuota de cada una"); refresh(); }catch(err){} };
   el.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{ const t=document.getElementById(b.dataset.go); if(t) window.scrollTo({top:t.getBoundingClientRect().top+window.scrollY-80, behavior:"smooth"}); });
   $("#cuotasExp").onclick=()=>{ UI.cuotasOpen=!UI.cuotasOpen; $("#cuotasBox").classList.toggle("open",UI.cuotasOpen); $("#cuotasExp").textContent=UI.cuotasOpen?"Achicar lista":"Expandir lista"; };
