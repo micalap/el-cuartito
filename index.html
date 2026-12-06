@@ -214,6 +214,8 @@ td.acts{white-space:nowrap}
 .prod{overflow:hidden;cursor:pointer;display:flex;flex-direction:column;transition:transform .08s}
 .prod:hover{transform:translateY(-1px);border-color:var(--muted)}
 .prod.off{opacity:.5}
+.prod.agotado{opacity:.55;filter:grayscale(1)}
+.prod.agotado:hover{opacity:.75}
 .prod .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .linklike{border:0;background:none;padding:0;cursor:pointer;text-align:left;color:inherit;font:inherit}
 .linklike:hover b{color:var(--accent-strong);text-decoration:underline}
@@ -1009,13 +1011,14 @@ function renderMarket(){
     $("#vNext").onclick=()=>{UI.ventasMes=mesMas(UI.ventasMes,1);renderMarket();};
   }
 }
+const sinStock=p=>p.stock!=null && Number(p.stock)<=0;
 function renderCatalog(){
   const q=UI.prodQ.trim().toLowerCase();
   const list=D.productos.filter(p=>p.activo && (UI.prodCat==="Todas"||p.categoria===UI.prodCat) && (!q || (p.nombre+" "+(p.variante||"")).toLowerCase().includes(q)))
-    .sort((a,b)=>(b.activo-a.activo)||a.categoria.localeCompare(b.categoria)||a.nombre.localeCompare(b.nombre));
+    .sort((a,b)=>(b.activo-a.activo)||(sinStock(a)-sinStock(b))||a.categoria.localeCompare(b.categoria)||a.nombre.localeCompare(b.nombre));
   const box=$("#catalog");
   if(!list.length){ box.innerHTML=`<div class="card empty" style="grid-column:1/-1">No hay productos. Sumá uno con “+ Producto”.</div>`; return; }
-  box.innerHTML=list.map(p=>`<div class="card prod ${p.activo?"":"off"}" data-add="${p.id}" role="button" tabindex="0" aria-label="Agregar ${esc(p.nombre)} a la venta">
+  box.innerHTML=list.map(p=>`<div class="card prod ${p.activo?"":"off"} ${sinStock(p)?"agotado":""}" data-add="${p.id}" role="button" tabindex="0" aria-label="Agregar ${esc(p.nombre)} a la venta">
     <div class="ph" style="background:${colorFor(p.nombre+(p.variante||""))}">${p.foto&&/^fotos\/[\w.-]+$/.test(p.foto)?`<img src="${esc(p.foto)}" alt="" loading="lazy">`:esc(initials(p.nombre))}<button class="edit" data-edit="${p.id}">Editar</button></div>
     <div class="bd"><span class="nm">${esc(p.nombre)}</span>${p.variante?`<span class="vr">${esc(p.variante.length>60?p.variante.slice(0,58)+"…":p.variante)}</span>`:""}
     <div class="pr"><b class="num">${p.precio!=null?money(p.precio):`<span class="muted" style="font-weight:500">Sin precio</span>`}</b><span class="small muted">${p.unidad==="metro"?"x metro":""}</span></div>
