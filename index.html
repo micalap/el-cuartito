@@ -346,7 +346,7 @@ const param=k=>(D.parametros.find(p=>p.clave===k)||{}).valor;
 // % de la cuota que se cobra un mes (ej. diciembre con 3 clases = 75%)
 // Cuota especial de un mes para todas (ej. diciembre con 3 clases = $71.250; 2 veces por semana paga el doble)
 const cuotaFija=m=>{ const v=num(param("cuota_fija_"+m)||""); return v>0?v:null; };
-const cuotaMes=(a,m)=>{ const f=cuotaFija(m); if(!f) return Number(a.precio_mensual||0); return /2 veces/.test(a.modalidad||"")?f*2:f; };
+const cuotaMes=(a,m)=>{ const pa=Number(param(`cuota_${m}_alumna_${a.id}`)||0); if(pa) return pa; const f=cuotaFija(m); if(!f) return Number(a.precio_mensual||0); return /2 veces/.test(a.modalidad||"")?f*2:f; };
 const finClases=m=>param("fin_clases_"+m)||null;
 const UI = { fDia:"", fTurno:"", alTurno:"", tab: "aula", mes: hoy().slice(0,7), cart: [], canal: "Efectivo", prodQ: "", prodCat: "Todas", alQ: "", alFiltro: "activas", ventasMes: hoy().slice(0,7), mkView: "productos" };
 try { const t = localStorage.getItem("ec_tab"); if (t) UI.tab = t; } catch(e) {}
@@ -781,19 +781,19 @@ function renderAdmin(){
     <div class="section-head"><h3>Ingresos, gastos y estadísticas de ${esc(mesLabel(m))}</h3><span class="small muted">comparado con ${esc(mesLabel(mesMas(m,-1)))}</span></div>
     <div class="card caja-uni">
     <div class="dash">
-      <div><div class="lab">Entró</div><div class="val num" style="color:var(--ok)">${money(r.ingresos)}</div>${comp(r.ingresos,rp.ingresos,1)}<div class="small muted">Cuotas ${money(r.cuotas)} · Señas ${money(r.senas)} · Market ${money(r.ventas)}${r.otros?` · Otros ${money(r.otros)}`:""}</div></div>
-      <div><div class="lab">Salió</div><div class="val num">${money(r.egresos)}</div>${comp(r.egresos,rp.egresos,1,1)}<div class="small muted">${Object.entries(egMovs.reduce((o,x)=>(o[x.categoria]=(o[x.categoria]||0)+Number(x.monto),o),{})).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`${esc(c)} ${money(v)}`).join(" · ")||"—"}</div></div>
-      <div><div class="lab">Quedó</div><div class="val num" style="${r.balance<0?"color:var(--bad)":""}">${money(r.balance)}</div>${comp(r.balance,rp.balance,1)}<div class="small muted">Falta cobrar ${money(debe)} de ${pendientes.length} alumna${pendientes.length===1?"":"s"}</div></div>
+      <div><div class="lab">Entró</div><div class="val num" style="color:var(--ok)">${money(r.ingresos)}</div><div class="small muted">Cuotas ${money(r.cuotas)} · Señas ${money(r.senas)} · Market ${money(r.ventas)}${r.otros?` · Otros ${money(r.otros)}`:""}</div></div>
+      <div><div class="lab">Salió</div><div class="val num">${money(r.egresos)}</div><div class="small muted">${Object.entries(egMovs.reduce((o,x)=>(o[x.categoria]=(o[x.categoria]||0)+Number(x.monto),o),{})).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`${esc(c)} ${money(v)}`).join(" · ")||"—"}</div></div>
+      <div><div class="lab">Quedó</div><div class="val num" style="${r.balance<0?"color:var(--bad)":""}">${money(r.balance)}</div><div class="small muted">Falta cobrar ${money(debe)} de ${pendientes.length} alumna${pendientes.length===1?"":"s"}</div></div>
     </div>
 
       <div class="uni-sep"></div>
     <div class="stats">
-      <div class="stat"><div class="lab">Alumnas nuevas</div><div class="val num">${st.nuevas}</div>${comp(st.nuevas,stp.nuevas)}</div>
-      <div class="stat"><div class="lab">Bajas</div><div class="val num">${st.bajas}</div>${comp(st.bajas,stp.bajas,0,1)}</div>
-      <div class="stat"><div class="lab">Alumnas en total</div><div class="val num">${st.total}</div>${comp(st.total,stp.total)}</div>
-      <div class="stat"><div class="lab">Curso presencial</div><div class="val num">${money(st.presencial)}</div>${comp(st.presencial,stp.presencial,1)}</div>
-      <div class="stat"><div class="lab">Curso online</div><div class="val num">${money(st.online)}</div>${comp(st.online,stp.online,1)}</div>
-      <div class="stat"><div class="lab">Venta de insumos</div><div class="val num">${money(st.insumos)}</div>${comp(st.insumos,stp.insumos,1)}</div>
+      <div class="stat"><div class="lab">Alumnas nuevas</div><div class="val num">${st.nuevas}</div></div>
+      <div class="stat"><div class="lab">Bajas</div><div class="val num">${st.bajas}</div></div>
+      <div class="stat"><div class="lab">Alumnas en total</div><div class="val num">${st.total}</div></div>
+      <div class="stat"><div class="lab">Curso presencial</div><div class="val num">${money(st.presencial)}</div></div>
+      <div class="stat"><div class="lab">Curso online</div><div class="val num">${money(st.online)}</div></div>
+      <div class="stat"><div class="lab">Venta de insumos</div><div class="val num">${money(st.insumos)}</div></div>
     </div>
 
       <div class="uni-sep"></div>
