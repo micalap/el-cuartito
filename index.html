@@ -143,6 +143,10 @@ table.list td.r,table.list th.r{text-align:right}
 .col-h b{font-size:20px}
 .col-in .col-h{background:#eef7f0}.col-out .col-h{background:#fbf1ef}
 .col-body{max-height:380px;overflow:auto}
+.caja-uni{padding:18px}
+.uni-sep{height:1px;background:var(--surface-2);margin:18px 0}
+.caja-uni .stat{background:var(--surface-2);border-radius:12px}
+.caja-uni .caja .card{box-shadow:none;border:1px solid var(--surface-2)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
 .stat{padding:14px 16px}.stat .lab{font-size:13px;color:var(--muted)}.stat .val{font-size:24px;font-weight:700;margin:4px 0}
 .cmp{font-size:12px;font-weight:600}.cmp.up{color:#2f7a48}.cmp.down{color:#a33}.cmp.eq{color:var(--muted)}
@@ -721,7 +725,7 @@ function renderAdmin(){
   const rowIng=x=>x.venta?`<tr><td class="small num">${fecha5(x.fecha)}</td><td><span class="pill ok">Venta Market</span><div class="small muted">${(x.venta.items||[]).map(i=>esc(i.nombre)).join(", ")}${x.venta.cliente?` · ${esc(x.venta.cliente)}`:""}</div></td><td class="r num" style="color:var(--ok)">+ ${money(x.monto)}</td><td class="r"><button class="icon-btn" data-vermarket="1" aria-label="Ver en Market" title="Se edita desde Market">↗</button></td></tr>`
     :`<tr><td class="small num">${fecha5(x.fecha)}</td><td><span class="pill ok">${esc(x.categoria)}</span><div class="small muted">${esc(x.descripcion||"")}${x.medio?` · ${esc(x.medio)}`:""}</div></td><td class="r num" style="color:var(--ok)">+ ${money(x.monto)}</td><td class="r"><button class="icon-btn" data-mov="${x.id}" aria-label="Editar">✎</button></td></tr>`;
   const rowEg=x=>`<tr><td class="small num">${fecha5(x.fecha)}</td><td><span class="pill">${esc(x.categoria)}</span><div class="small muted">${esc(x.descripcion||"")}${x.medio?` · ${esc(x.medio)}`:""}</div></td><td class="r num">− ${money(x.monto)}</td><td class="r"><button class="icon-btn" data-mov="${x.id}" aria-label="Editar">✎</button></td></tr>`;
-  const st=estadisticas(m), stp=estadisticas(mesMas(m,-1));
+  const st=estadisticas(m), stp=estadisticas(mesMas(m,-1)), rp=resumenMes(mesMas(m,-1));
   const comp=(a,b,dinero,malo)=>{ if(a===b) return `<span class="cmp eq">= que ${esc(MESES[+mesMas(m,-1).slice(5)-1])}</span>`; const up=a>b; const d=dinero?money(Math.abs(a-b)):Math.abs(a-b); return `<span class="cmp ${up!==!!malo?"up":"down"}">${up?"▲":"▼"} ${d} vs ${esc(MESES[+mesMas(m,-1).slice(5)-1])}</span>`; };
   el.innerHTML=`
   <div class="section">
@@ -729,7 +733,7 @@ function renderAdmin(){
       <h2>Administración</h2>
       <div class="month-nav"><button class="btn sm" id="mPrev" aria-label="Mes anterior">‹</button><span class="m">${esc(mesLabel(m))}</span><button class="btn sm" id="mNext" aria-label="Mes siguiente">›</button></div>
     </div>
-    <nav class="quick" aria-label="Ir a">${[["sec-cuotas","Cuotas"],["sec-caja","Ingresos y gastos"],["sec-caro","Horas de Caro"],["sec-stats","Estadísticas"],["sec-resumen","Resumen"]].map(([id,l])=>`<button type="button" data-go="${id}">${l}</button>`).join("")}</nav>
+    <nav class="quick" aria-label="Ir a">${[["sec-cuotas","Cuotas"],["sec-caja","Ingresos, gastos y estadísticas"],["sec-caro","Horas de Caro"],["sec-anio","Resumen del año"]].map(([id,l])=>`<button type="button" data-go="${id}">${l}</button>`).join("")}</nav>
     <div class="kpis">
       <div class="card kpi main"><div class="lab">Balance del mes</div><div class="val num">${money(r.balance)}</div><div class="sub">ingresos menos gastos</div></div>
       <div class="card kpi"><div class="lab">Cuotas</div><div class="val num">${money(r.cuotas)}</div><div class="sub">${pagaron.length} de ${activas.length} activas pagaron</div></div>
@@ -762,10 +766,29 @@ function renderAdmin(){
   </div>
 
   <div class="section" id="sec-caja">
-    <div class="section-head"><h3>Ingresos y gastos de ${esc(mesLabel(m))}</h3>
-      <button class="btn sm" id="copiarFijos">Copiar gastos de ${esc(mesLabel(mesMas(m,-1)))}</button>
-      <button class="btn sm primary" id="nuevoMov">+ Cargar gasto o ingreso</button>
+    <div class="section-head"><h3>Ingresos, gastos y estadísticas de ${esc(mesLabel(m))}</h3><span class="small muted">comparado con ${esc(mesLabel(mesMas(m,-1)))}</span></div>
+    <div class="card caja-uni">
+    <div class="dash">
+      <div><div class="lab">Entró</div><div class="val num" style="color:var(--ok)">${money(r.ingresos)}</div>${comp(r.ingresos,rp.ingresos,1)}<div class="small muted">Cuotas ${money(r.cuotas)} · Señas ${money(r.senas)} · Market ${money(r.ventas)}${r.otros?` · Otros ${money(r.otros)}`:""}</div></div>
+      <div><div class="lab">Salió</div><div class="val num">${money(r.egresos)}</div>${comp(r.egresos,rp.egresos,1,1)}<div class="small muted">${Object.entries(egMovs.reduce((o,x)=>(o[x.categoria]=(o[x.categoria]||0)+Number(x.monto),o),{})).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`${esc(c)} ${money(v)}`).join(" · ")||"—"}</div></div>
+      <div><div class="lab">Quedó</div><div class="val num" style="${r.balance<0?"color:var(--bad)":""}">${money(r.balance)}</div>${comp(r.balance,rp.balance,1)}<div class="small muted">Falta cobrar ${money(debe)} de ${pendientes.length} alumna${pendientes.length===1?"":"s"}</div></div>
     </div>
+
+      <div class="uni-sep"></div>
+    <div class="stats">
+      <div class="stat"><div class="lab">Alumnas nuevas</div><div class="val num">${st.nuevas}</div>${comp(st.nuevas,stp.nuevas)}</div>
+      <div class="stat"><div class="lab">Bajas</div><div class="val num">${st.bajas}</div>${comp(st.bajas,stp.bajas,0,1)}</div>
+      <div class="stat"><div class="lab">Alumnas en total</div><div class="val num">${st.total}</div>${comp(st.total,stp.total)}</div>
+      <div class="stat"><div class="lab">Curso presencial</div><div class="val num">${money(st.presencial)}</div>${comp(st.presencial,stp.presencial,1)}</div>
+      <div class="stat"><div class="lab">Curso online</div><div class="val num">${money(st.online)}</div>${comp(st.online,stp.online,1)}</div>
+      <div class="stat"><div class="lab">Venta de insumos</div><div class="val num">${money(st.insumos)}</div>${comp(st.insumos,stp.insumos,1)}</div>
+    </div>
+
+      <div class="uni-sep"></div>
+      <div class="section-head" style="margin:0 0 12px"><h3 style="font-size:16px">Detalle de ingresos y gastos</h3>
+        <button class="btn sm" id="copiarFijos">Copiar gastos de ${esc(mesLabel(mesMas(m,-1)))}</button>
+        <button class="btn sm primary" id="nuevoMov">+ Cargar gasto o ingreso</button>
+      </div>
     <div class="caja">
       <div class="card col-in">
         <div class="col-h"><span>Entra</span><b class="num" style="color:var(--ok)">${money(r.ingresos)}</b></div>
@@ -783,30 +806,10 @@ function renderAdmin(){
         </tbody></table></div>
       </div>
     </div>
+    </div>
   </div>
 
   <div id="sec-caro">${seccionCaro(m)}</div>
-
-  <div class="section" id="sec-stats">
-    <div class="section-head"><h3>Estadísticas de ${esc(mesLabel(m))}</h3><span class="small muted">comparado con el mes anterior</span></div>
-    <div class="stats">
-      <div class="card stat"><div class="lab">Alumnas nuevas</div><div class="val num">${st.nuevas}</div>${comp(st.nuevas,stp.nuevas)}</div>
-      <div class="card stat"><div class="lab">Bajas</div><div class="val num">${st.bajas}</div>${comp(st.bajas,stp.bajas,0,1)}</div>
-      <div class="card stat"><div class="lab">Alumnas en total</div><div class="val num">${st.total}</div>${comp(st.total,stp.total)}</div>
-      <div class="card stat"><div class="lab">Curso presencial</div><div class="val num">${money(st.presencial)}</div>${comp(st.presencial,stp.presencial,1)}</div>
-      <div class="card stat"><div class="lab">Curso online</div><div class="val num">${money(st.online)}</div>${comp(st.online,stp.online,1)}</div>
-      <div class="card stat"><div class="lab">Venta de insumos</div><div class="val num">${money(st.insumos)}</div>${comp(st.insumos,stp.insumos,1)}</div>
-    </div>
-  </div>
-
-  <div class="section" id="sec-resumen">
-    <div class="section-head"><h3>Resumen de ${esc(mesLabel(m))}</h3></div>
-    <div class="card pad dash">
-      <div><div class="lab">Entró</div><div class="val num" style="color:var(--ok)">${money(r.ingresos)}</div><div class="small muted">Cuotas ${money(r.cuotas)} · Señas ${money(r.senas)} · Market ${money(r.ventas)}${r.otros?` · Otros ${money(r.otros)}`:""}</div></div>
-      <div><div class="lab">Salió</div><div class="val num">${money(r.egresos)}</div><div class="small muted">${Object.entries(egMovs.reduce((o,x)=>(o[x.categoria]=(o[x.categoria]||0)+Number(x.monto),o),{})).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`${esc(c)} ${money(v)}`).join(" · ")||"—"}</div></div>
-      <div><div class="lab">Quedó</div><div class="val num" style="${r.balance<0?"color:var(--bad)":""}">${money(r.balance)}</div><div class="small muted">Falta cobrar ${money(debe)} de ${pendientes.length} alumna${pendientes.length===1?"":"s"}</div></div>
-    </div>
-  </div>
 
   <div class="section" id="sec-anio">
     <div class="section-head"><h3>Resumen ${esc(year)}</h3><span class="small muted">Balance de cada mes</span></div>
