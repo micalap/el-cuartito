@@ -331,6 +331,7 @@ const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto"
 
 // ====== Utilidades ======
 const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = n => (n==null||isNaN(n)) ? "—" : "$ " + Math.round(Number(n)).toLocaleString("es-AR");
 const hoy = () => { const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
@@ -1080,9 +1081,10 @@ function renderVentas(){
   const tot=vs.reduce((s,v)=>s+Number(v.subtotal),0), com=vs.reduce((s,v)=>s+Number(v.comision||0),0);
   let gan=0, ganOk=true; vs.forEach(v=>(v.items||[]).forEach(i=>{ if(i.costo==null) ganOk=false; else gan+=i.cantidad*(i.precio-i.costo); })); gan-=com;
   box.innerHTML=`<table class="list"><thead><tr><th>Fecha</th><th>Detalle</th><th>Cobro</th><th class="r">Total</th><th class="r">Neto</th><th></th></tr></thead><tbody>
-    ${vs.map(v=>`<tr><td class="small num">${esc(String(v.fecha).slice(8,10)+"/"+String(v.fecha).slice(5,7))}</td><td class="small">${(v.items||[]).map(i=>`${esc(Number(i.cantidad).toLocaleString("es-AR"))}${i.unidad==="metro"?" m":" ×"} ${esc(i.nombre)}`).join("<br>")}${v.cliente?`<div class="muted">${esc(v.cliente)}</div>`:""}</td><td class="small">${esc(v.canal)}</td><td class="r num">${money(v.subtotal)}</td><td class="r num">${money(v.subtotal-(v.comision||0))}</td><td class="r"><button class="icon-btn" data-delv="${v.id}" aria-label="Borrar venta">✕</button></td></tr>`).join("")}
+    ${vs.map(v=>`<tr><td class="small num">${esc(String(v.fecha).slice(8,10)+"/"+String(v.fecha).slice(5,7))}</td><td class="small">${(v.items||[]).map(i=>`${esc(Number(i.cantidad).toLocaleString("es-AR"))}${i.unidad==="metro"?" m":" ×"} ${esc(i.nombre)}`).join("<br>")}${v.cliente?`<div class="muted">${esc(v.cliente)}</div>`:""}</td><td class="small">${esc(v.canal)}</td><td class="r num">${money(v.subtotal)}</td><td class="r num">${money(v.subtotal-(v.comision||0))}</td><td class="r" style="white-space:nowrap"><button class="btn sm" data-editv="${v.id}">Editar</button><button class="icon-btn" data-delv="${v.id}" aria-label="Borrar venta" title="Borrar venta">✕</button></td></tr>`).join("")}
     <tr><td></td><td class="small muted">${vs.length} venta${vs.length===1?"":"s"}${ganOk?` · ganancia estimada ${money(gan)}`:""}</td><td></td><td class="r num"><b>${money(tot)}</b></td><td class="r num"><b>${money(tot-com)}</b></td><td></td></tr>
   </tbody></table>`;
+  box.querySelectorAll("[data-editv]").forEach(b=>b.onclick=()=>dlgVenta(D.ventas.find(x=>x.id===+b.dataset.editv)));
   box.querySelectorAll("[data-delv]").forEach(b=>b.onclick=async()=>{
     const v=D.ventas.find(x=>x.id===+b.dataset.delv);
     if(!confirm("¿Borrar esta venta? Si los productos llevan stock, se devuelve.")) return;
@@ -1092,6 +1094,46 @@ function renderVentas(){
       toast("Venta borrada"); refresh();
     }catch(e){}
   });
+}
+const nombreProd=p=>p.nombre+(p.variante&&p.variante.length<40?" · "+p.variante:"");
+function dlgVenta(v){
+  let items=(v.items||[]).map(i=>({...i}));
+  const prods=[...D.productos].sort((a,b)=>a.categoria.localeCompare(b.categoria)||a.nombre.localeCompare(b.nombre)||String(a.variante||"").localeCompare(String(b.variante||"")));
+  const f=openDialog({title:"Editar venta", body:`
+    <div class="row"><label class="f"><span>Fecha</span><input type="date" name="fecha" value="${esc(String(v.fecha).slice(0,10))}"></label><label class="f"><span>Cliente</span><input name="cliente" list="dlClientas2" value="${esc(v.cliente||"")}" autocomplete="off"><datalist id="dlClientas2">${D.alumnas.filter(a=>a.estado!=="baja").map(a=>`<option value="${esc(a.nombre)}">`).join("")}</datalist></label>
+    <label class="f"><span>Cobrado por</span><select name="canal">${[...new Set([...CANALES.map(c=>c.id),v.canal])].filter(Boolean).map(c=>`<option ${c===v.canal?"selected":""}>${esc(c)}</option>`).join("")}</select></label></div>
+    <div id="evItems"></div>
+    <button type="button" class="btn sm ghost" id="evAdd">+ Agregar producto</button>
+    <p class="small muted" id="evTot" style="margin:8px 0 0"></p>`,
+    actions:`<button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">Guardar cambios</button>`});
+  const opts=sel=>prods.map(p=>`<option value="${p.id}" ${p.id===sel?"selected":""}>${esc(nombreProd(p))}${p.stock!=null?` (stock ${Number(p.stock).toLocaleString("es-AR")})`:""}</option>`).join("");
+  const draw=()=>{ $("#evItems",f).innerHTML=items.map((i,k)=>`<div class="row" style="align-items:flex-end">
+      <label class="f" style="flex:3"><span>Producto</span><select data-evp="${k}">${D.productos.some(p=>p.id===i.producto_id)?"":`<option value="" selected>${esc(i.nombre)}</option>`}${opts(i.producto_id)}</select></label>
+      <label class="f" style="flex:1"><span>Cantidad</span><input data-evq="${k}" inputmode="decimal" value="${i.cantidad}"></label>
+      <label class="f" style="flex:1"><span>Precio</span><input data-evpr="${k}" inputmode="numeric" value="${i.precio}"></label>
+      <button type="button" class="icon-btn" data-evrm="${k}" aria-label="Quitar" style="margin-bottom:8px">✕</button></div>`).join("")||`<p class="small muted">Sin productos.</p>`;
+    $$("[data-evp]",f).forEach(x=>x.onchange=()=>{ const p=D.productos.find(y=>y.id===+x.value); if(!p) return; const it=items[+x.dataset.evp]; Object.assign(it,{producto_id:p.id,nombre:nombreProd(p),unidad:p.unidad,precio:p.precio??0,costo:p.costo??null}); draw(); });
+    $$("[data-evq]",f).forEach(x=>x.onchange=()=>{ const n=num(x.value); if(n>0) items[+x.dataset.evq].cantidad=n; tot(); });
+    $$("[data-evpr]",f).forEach(x=>x.onchange=()=>{ const n=num(x.value); if(n!=null) items[+x.dataset.evpr].precio=n; tot(); });
+    $$("[data-evrm]",f).forEach(x=>x.onclick=()=>{ items.splice(+x.dataset.evrm,1); draw(); });
+    tot(); };
+  const tot=()=>{ $("#evTot",f).textContent="Total: "+money(items.reduce((s,i)=>s+i.cantidad*i.precio,0)); };
+  $("#evAdd",f).onclick=()=>{ const p=prods.find(x=>x.activo)||prods[0]; if(!p) return; items.push({producto_id:p.id,nombre:nombreProd(p),unidad:p.unidad,cantidad:1,precio:p.precio??0,costo:p.costo??null}); draw(); };
+  draw();
+  f.onsubmit=async e=>{ e.preventDefault(); if(e.submitter && e.submitter.value==="cancel"){ closeDialog(); return; }
+    if(!items.length){ toast("La venta tiene que tener al menos un producto. Para eliminarla usá la ✕.", true); return; }
+    const canalId=f.canal.value, canal=CANALES.find(c=>c.id===canalId);
+    const sub=items.reduce((s,i)=>s+i.cantidad*i.precio,0), com=canal?Math.round(sub*canal.com):Number(v.comision||0);
+    // diferencia de stock por producto: lo viejo vuelve, lo nuevo sale
+    const delta={}; (v.items||[]).forEach(i=>{ if(i.producto_id) delta[i.producto_id]=(delta[i.producto_id]||0)+Number(i.cantidad); });
+    items.forEach(i=>{ if(i.producto_id) delta[i.producto_id]=(delta[i.producto_id]||0)-Number(i.cantidad); });
+    for(const [id,d] of Object.entries(delta)){ const p=D.productos.find(x=>x.id===+id); if(p && p.stock!=null && d<0 && Number(p.stock)+d<0){ toast(`No alcanza el stock de ${nombreProd(p)} (quedan ${Number(p.stock).toLocaleString("es-AR")})`, true); return; } }
+    try{
+      await run(sb.from("ventas").update({fecha:f.fecha.value||v.fecha, cliente:f.cliente.value.trim()||null, canal:canalId, items, subtotal:sub, comision:com}).eq("id",v.id));
+      for(const [id,d] of Object.entries(delta)){ if(!d) continue; const p=D.productos.find(x=>x.id===+id); if(p && p.stock!=null) await sb.from("productos").update({stock:Math.round((Number(p.stock)+d)*100)/100}).eq("id",p.id); }
+      toast("Venta actualizada"); closeDialog(); UI.ventasMes=mesDe(f.fecha.value||v.fecha); refresh();
+    }catch(err){}
+  };
 }
 function dlgProducto(p){
   const nuevo=!p; p=p||{categoria:UI.prodCat!=="Todas"?UI.prodCat:"Mercería", unidad:"unidad", activo:true};
