@@ -162,6 +162,27 @@ table.list td.r,table.list th.r{text-align:right}
 .qbtn:hover{background:var(--accent);color:#fff}
 .qbtn.ghost{border-color:var(--border,#e6dccf);color:var(--muted);font-weight:500}
 th.c,td.c{text-align:center}
+#cuotasTabla{table-layout:fixed;width:100%;min-width:1040px}
+#cuotasTabla td{vertical-align:middle}
+#cuotasTabla .c-al{width:14%}#cuotasTabla .c-tu{width:8%}#cuotasTabla .c-cu{width:17%}#cuotasTabla .c-es{width:16%}#cuotasTabla .c-me{width:13%}#cuotasTabla .c-mo{width:21%}#cuotasTabla .c-ac{width:11%}
+.cuo{display:flex;align-items:center;gap:10px}
+.cuo select{width:118px;flex:0 0 118px;padding:6px 8px;font-size:13px;border-radius:8px}
+.cuo b{text-align:left;white-space:nowrap}
+select.medio{width:100%;max-width:160px;padding:6px 8px;font-size:13px;border-radius:8px}
+.monto{display:flex;align-items:center;gap:10px}
+.campos{display:flex;flex-direction:column;gap:6px}
+.campo{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.campo .e{width:22px;text-align:center;font-size:16px}
+.campo input{width:92px;text-align:right;padding:6px 8px;font-size:13px;border-radius:8px}
+.okb{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;width:72px}
+.okb:disabled{opacity:.5;cursor:wait}
+.edb{border:1px solid var(--surface-2);background:var(--surface);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer;margin-right:4px}
+.cap{font-size:11px;color:var(--muted);margin:2px 0 0 28px}
+.deudab{border:0;cursor:pointer;margin-top:4px;font:inherit;font-size:12px;text-decoration:underline dotted}
+.resu{display:flex;flex-direction:column;gap:6px;margin:0 0 10px;font-size:13px}
+.resu>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.resu .lab{color:var(--muted);min-width:90px;font-size:12px}
+.chip{background:var(--surface-2);border-radius:999px;padding:3px 10px}
 .qico{width:36px;height:32px;border:1px solid var(--accent);background:var(--surface);border-radius:10px;font-size:17px;line-height:1;cursor:pointer;padding:0}
 .qico:hover{background:var(--accent)}
 .qico:disabled{opacity:.5;cursor:wait}
@@ -172,15 +193,6 @@ td.acts{white-space:nowrap}
 .qbtn:disabled{opacity:.5;cursor:wait}
 .qrow td{background:#f8f2fc}
 @media (max-width:700px){
-  #cuotasTabla thead{display:none}
-  #cuotasTabla, #cuotasTabla tbody{display:block}
-  #cuotasTabla tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:10px 12px;border-bottom:1px solid var(--surface-2)}
-  #cuotasTabla td{display:block;border:0;padding:0}
-  #cuotasTabla td:first-child{flex:1 1 100%}
-  #cuotasTabla td.acts{flex:0 0 auto;margin-left:auto}
-  #cuotasTabla td.qcol:not(:empty)::before{content:attr(data-lab);font-size:11px;color:var(--muted);display:block;text-align:center}
-  #cuotasTabla .qpay{justify-content:flex-start;margin:4px 0}
-  #cuotasTabla .qrow td{flex:1 1 100%}
   .qform{justify-content:flex-start}
 }
 .qform{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end;padding:4px 0}
@@ -355,9 +367,12 @@ const param=k=>(D.parametros.find(p=>p.clave===k)||{}).valor;
 // % de la cuota que se cobra un mes (ej. diciembre con 3 clases = 75%)
 // Cuota especial de un mes para todas (ej. diciembre con 3 clases = $71.250; 2 veces por semana paga el doble)
 const cuotaFija=m=>{ const v=num(param("cuota_fija_"+m)||""); return v>0?v:null; };
-const cuotaMes=(a,m)=>{ const pa=Number(param(`cuota_${m}_alumna_${a.id}`)||0); if(pa) return pa; const f=cuotaFija(m); if(!f) return Number(a.precio_mensual||0); return /2 veces/.test(a.modalidad||"")?f*2:f; };
+const valorClase=()=>Number(param("valor_clase_suelta")||25000);
+const esPorClase=a=>a.modalidad==="Por clase";
+const MODS=[["Por clase","Por clase"],["1 vez por semana","1 x semana"],["2 veces por semana","2 x semana"]];
+const cuotaMes=(a,m)=>{ if(esPorClase(a)) return valorClase(); const pa=Number(param(`cuota_${m}_alumna_${a.id}`)||0); if(pa) return pa; const f=cuotaFija(m); if(!f) return Number(a.precio_mensual||0); return /2 veces/.test(a.modalidad||"")?f*2:f; };
 const finClases=m=>param("fin_clases_"+m)||null;
-const UI = { fDia:"", fTurno:"", alTurno:"", tab: "aula", mes: hoy().slice(0,7), cart: [], canal: "Efectivo", prodQ: "", prodCat: "Todas", alQ: "", alFiltro: "activas", ventasMes: hoy().slice(0,7), mkView: "productos" };
+const UI = { fDia:"", fTurno:"", fMod:"", fEst:"", fMedio:"", alTurno:"", tab: "aula", mes: hoy().slice(0,7), cart: [], canal: "Efectivo", prodQ: "", prodCat: "Todas", alQ: "", alFiltro: "activas", ventasMes: hoy().slice(0,7), mkView: "productos" };
 try { const t = localStorage.getItem("ec_tab"); if (t) UI.tab = t; } catch(e) {}
 
 async function fetchAll(table, order){
@@ -397,7 +412,13 @@ function turnosDe(aid){ return D.inscripciones.filter(i=>i.alumna_id===aid).map(
 function ordTurno(a,b){ return a.dia_orden-b.dia_orden || a.hora_desde-b.hora_desde; }
 function ocupantes(tid){ return D.inscripciones.filter(i=>i.turno_id===tid).map(i=>alumnaById(i.alumna_id)).filter(a=>a && a.estado!=="baja").sort((a,b)=>a.nombre.localeCompare(b.nombre)); }
 function libres(t){ return Math.max(0,(t.cupo_max||CUPO_DEFAULT) - ocupantes(t.id).length); }
-function pagosDeMes(m){ return D.pagos.filter(p=>p.mes===m); }
+// pagos que entran en la caja de ese mes (las deudas cuentan en el mes en que se cobraron)
+function pagosDeMes(m){ return D.pagos.filter(p=>p.concepto==="deuda"?mesDe(p.fecha)===m:p.mes===m); }
+function precioOpcion(a,mod,m){ if(mod==="Por clase") return valorClase(); if(mod===a.modalidad) return cuotaMes(a,m); const f=cuotaFija(m); if(f) return /2 veces/.test(mod)?f*2:f; return PRECIOS_NUEVAS[mod]??Number(a.precio_mensual||0); }
+function deudaPrev(a,m){ if(esPorClase(a)) return 0; const pv=mesMas(m,-1); if(param(`sin_deuda_${pv}_alumna_${a.id}`)) return 0;
+  const [y,mo]=pv.split("-").map(Number), fin=`${pv}-${String(new Date(y,mo,0).getDate()).padStart(2,"0")}`; if(a.fecha_alta && a.fecha_alta>fin) return 0;
+  const ps=D.pagos.filter(p=>p.alumna_id===a.id && p.concepto!=="reserva"); const pag=ps.filter(p=>p.mes===pv).reduce((s,p)=>s+Number(p.monto),0);
+  if(!pag && !ps.some(p=>p.mes<pv)) return 0; return Math.max(0, cuotaMes(a,pv)-pag); }
 
 // ====== Auth ======
 async function boot(){
@@ -573,7 +594,7 @@ function dlgReserva(sol){
     <div class="row"><label class="f"><span>Seña</span><input name="monto" inputmode="numeric" value="${RESERVA_DEFAULT}"></label>
     <label class="f"><span>Medio</span><select name="medio">${MEDIOS.map(m=>`<option>${m}</option>`).join("")}</select></label>
     <label class="f"><span>Fecha</span><input type="date" name="fecha" value="${hoy()}"></label></div>
-    <div class="row"><label class="f"><span>Modalidad</span><select name="modalidad"><option>1 vez por semana</option><option>2 veces por semana</option></select></label>
+    <div class="row"><label class="f"><span>Modalidad</span><select name="modalidad"><option>1 vez por semana</option><option>2 veces por semana</option><option>Por clase</option></select></label>
     <label class="f"><span>Cuota mensual</span><input name="precio" inputmode="numeric" value="${precioSugerido()}"></label></div>`,
     actions:`<button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">${sol?"Aceptar alumna":"Guardar reserva"}</button>`});
   precioSegunModalidad(f);
@@ -605,13 +626,13 @@ function dlgAlumna(a){
     <div class="row"><label class="f"><span>Nombre y apellido</span><input name="nombre" required value="${esc(a.nombre)}"></label>
     <label class="f" style="flex:0 1 150px"><span>Estado</span><select name="estado">${["reserva","activa","baja"].map(s=>`<option value="${s}" ${a.estado===s?"selected":""}>${s[0].toUpperCase()+s.slice(1)}</option>`).join("")}</select></label></div>
     <div class="row"><label class="f"><span>WhatsApp</span><input name="whatsapp" value="${esc(a.whatsapp)}" inputmode="tel"></label><label class="f"><span>Mail / Instagram</span><input name="email" value="${esc(a.email)}"></label><label class="f"><span>Barrio</span><input name="barrio" value="${esc(a.barrio)}"></label></div>
-    <div class="row"><label class="f"><span>Modalidad</span><select name="modalidad">${["1 vez por semana","2 veces por semana","Otra"].map(m=>`<option ${a.modalidad===m?"selected":""}>${m}</option>`).join("")}</select></label>
+    <div class="row"><label class="f"><span>Modalidad</span><select name="modalidad">${["1 vez por semana","2 veces por semana","Por clase","Otra"].map(m=>`<option ${a.modalidad===m?"selected":""}>${m}</option>`).join("")}</select></label>
     <label class="f"><span>Cuota mensual</span><input name="precio" inputmode="numeric" value="${esc(a.precio_mensual??"")}"></label>
     <label class="f"><span>Fecha de alta</span><input type="date" name="fecha_alta" value="${esc(a.fecha_alta||(nueva?hoy():""))}"></label></div>
     <div><div class="small muted" style="margin-bottom:6px;font-weight:500">Turnos (entre paréntesis, lugares libres)</div><div class="checks">${turnoOptions(mis)}</div></div>
     <label class="f"><span>Notas</span><textarea name="notas" rows="2">${esc(a.notas)}</textarea></label>
     ${nueva?"":`<div><div class="section-head" style="margin:4px 0 6px"><h3 style="font-size:15px">Pagos</h3><button type="button" class="btn sm" id="dlgPago">+ Registrar pago</button></div>
-      ${pagos.length?`<div class="card scroll-x"><table class="list"><tbody>${pagos.map(p=>`<tr><td class="small" style="text-transform:capitalize">${esc(mesLabel(p.mes))}</td><td class="small">${p.concepto==="reserva"?`<span class="pill warn">Seña</span>`:esc(p.concepto==="cuota"?"Cuota":"Otro")}${p.medio?` · ${esc(p.medio)}`:""}</td><td class="r num">${money(p.monto)}</td><td class="r" style="white-space:nowrap"><button type="button" class="icon-btn" data-edit-mes="${esc(p.mes)}" aria-label="Editar pago">✎</button><button type="button" class="icon-btn" data-del-pago="${p.id}" aria-label="Borrar pago">✕</button></td></tr>`).join("")}</tbody></table></div>`:`<p class="small muted">Sin pagos registrados.</p>`}</div>`}`,
+      ${pagos.length?`<div class="card scroll-x"><table class="list"><tbody>${pagos.map(p=>`<tr><td class="small" style="text-transform:capitalize">${esc(mesLabel(p.mes))}</td><td class="small">${p.concepto==="reserva"?`<span class="pill warn">Seña</span>`:esc({cuota:"Cuota",clase:"Clase suelta",deuda:"Deuda (cobrada "+String(p.fecha).slice(8,10)+"/"+String(p.fecha).slice(5,7)+")"}[p.concepto]||"Otro")}${p.medio?` · ${esc(p.medio)}`:""}</td><td class="r num">${money(p.monto)}</td><td class="r" style="white-space:nowrap"><button type="button" class="icon-btn" data-edit-mes="${esc(p.mes)}" aria-label="Editar pago">✎</button><button type="button" class="icon-btn" data-del-pago="${p.id}" aria-label="Borrar pago">✕</button></td></tr>`).join("")}</tbody></table></div>`:`<p class="small muted">Sin pagos registrados.</p>`}</div>`}`,
     actions:`${nueva?"":`<button type="button" class="btn danger left" id="dlgBorrar">Borrar</button>`}<button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">Guardar</button>`});
   if(!nueva){
     $("#dlgPago",f).onclick=()=>{ closeDialog(); dlgPago(a, UI.mes); };
@@ -724,16 +745,20 @@ function resumenMes(m){
 }
 function renderAdmin(){
   const el=$("#tab-admin"), m=UI.mes, r=resumenMes(m);
-  const pg=pagosDeMes(m);
+  const pg=D.pagos.filter(p=>p.mes===m);
   // quién debe cuota este mes: activas
   const activas=D.alumnas.filter(a=>a.estado==="activa").sort((a,b)=>a.nombre.localeCompare(b.nombre));
   const pagoDe=a=>pg.filter(p=>p.alumna_id===a.id && p.concepto!=="reserva");
   const pagado=a=>pagoDe(a).reduce((s,p)=>s+Number(p.monto),0);
-  const falta=a=>Math.max(0,cuotaMes(a,m)-pagado(a));
-  const pagaron=activas.filter(a=>pagoDe(a).length && falta(a)===0);
-  const pendientes=activas.filter(a=>!pagoDe(a).length || falta(a)>0);
+  const falta=a=>esPorClase(a)?0:Math.max(0,cuotaMes(a,m)-pagado(a));
+  const pagaron=activas.filter(a=>esPorClase(a) || (pagoDe(a).length && falta(a)===0));
+  const pendientes=activas.filter(a=>!esPorClase(a) && (!pagoDe(a).length || falta(a)>0));
+  const deuda=a=>deudaPrev(a,m), mesPrev=MESES[+mesMas(m,-1).slice(5)-1];
+  const medioDe=a=>{ const md=[...new Set(pagoDe(a).map(p=>p.medio).filter(x=>x==="Efectivo"||x==="Transferencia"))]; return md.length>1?"Mitad y mitad":md[0]||""; };
+  const estadoDe=a=>deuda(a)>0?"deuda":esPorClase(a)?(pagoDe(a).length?"pago":"pend"):falta(a)>0||!pagoDe(a).length?"pend":"pago";
   const debe=pendientes.reduce((s,a)=>s+falta(a),0);
-  const enFiltro=a=>{ const ts=turnosDe(a.id); if(UI.fTurno) return ts.some(t=>t.id===+UI.fTurno); if(UI.fDia) return ts.some(t=>t.dia_orden===+UI.fDia); return true; };
+  const enFiltro=a=>{ const ts=turnosDe(a.id); if(UI.fTurno && !ts.some(t=>t.id===+UI.fTurno)) return false; if(!UI.fTurno && UI.fDia && !ts.some(t=>t.dia_orden===+UI.fDia)) return false;
+    if(UI.fMod && (a.modalidad||"1 vez por semana")!==UI.fMod) return false; if(UI.fEst && estadoDe(a)!==UI.fEst && !(UI.fEst==="pago"&&estadoDe(a)==="deuda"&&pagoDe(a).length)) return false; if(UI.fMedio && medioDe(a)!==UI.fMedio) return false; return true; };
   const turnosDia=D.turnos.filter(t=>t.activo && (!UI.fDia || t.dia_orden===+UI.fDia)).sort(ordTurno);
   const mv=[...D.movimientos.filter(x=>mesDe(x.fecha)===m),...D.ventas.filter(v=>mesDe(v.fecha)===m).map(v=>({id:-v.id,fecha:v.fecha,tipo:"ingreso",monto:Number(v.subtotal)-Number(v.comision||0),venta:v}))].sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))||b.id-a.id);
   const senas=pg.filter(p=>p.concepto==="reserva");
@@ -769,19 +794,36 @@ function renderAdmin(){
       ${pendientes.length?`<span class="pill warn">Faltan ${pendientes.length} · ${money(debe)}</span>`:activas.length?`<span class="pill ok">Todas pagaron</span>`:""}
       <input class="search" id="cuotaQ" placeholder="Buscar alumna…">
     </div>
-    <div class="small muted" style="margin:-4px 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">Cuota especial de este mes para todas: $ <input id="cuotaFija" inputmode="numeric" value="${cuotaFija(m)??""}" placeholder="la de cada una" style="width:110px;padding:4px 6px;text-align:right">${cuotaFija(m)?` <span>(2 veces por semana: ${money(cuotaFija(m)*2)})</span>`:""}${finClases(m)?` · clases hasta el ${esc(finClases(m).slice(8,10)+"/"+finClases(m).slice(5,7))}`:""}</div>
+    <div class="small muted" style="margin:-4px 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">Cuota especial de este mes para todas: $ <input id="cuotaFija" inputmode="numeric" value="${cuotaFija(m)??""}" placeholder="la de cada una" style="width:110px;padding:4px 6px;text-align:right"> · Clase suelta: $ <input id="valorClase" inputmode="numeric" value="${valorClase()}" style="width:90px;padding:4px 6px;text-align:right">${cuotaFija(m)?` <span>(2 veces por semana: ${money(cuotaFija(m)*2)})</span>`:""}${finClases(m)?` · clases hasta el ${esc(finClases(m).slice(8,10)+"/"+finClases(m).slice(5,7))}`:""}</div>
     <div class="row filtros" style="margin-bottom:10px">
       <label class="f"><span>Día</span><select id="fDia"><option value="">Todos los días</option>${[...new Set(D.turnos.filter(t=>t.activo).map(t=>t.dia_orden))].sort().map(d=>`<option value="${d}" ${+UI.fDia===d?"selected":""}>${esc(DIAS[d])}</option>`).join("")}</select></label>
       <label class="f"><span>Turno</span><select id="fTurno"><option value="">Todos los turnos</option>${turnosDia.map(t=>`<option value="${t.id}" ${+UI.fTurno===t.id?"selected":""}>${esc(turnoLabel(t))} (${ocupantes(t.id).length})</option>`).join("")}</select></label>
-      <div style="display:flex;align-items:flex-end;gap:6px;flex:0 0 auto"><button class="btn sm" id="fHoy">Hoy</button>${UI.fDia||UI.fTurno?`<button class="btn sm ghost" id="fLimpiar">Ver todas</button>`:""}</div>
+      <label class="f"><span>Modalidad</span><select id="fMod"><option value="">Todas</option>${MODS.map(([v,l])=>`<option value="${v}" ${UI.fMod===v?"selected":""}>${l}</option>`).join("")}</select></label>
+      <label class="f"><span>Estado</span><select id="fEst"><option value="">Todos</option>${[["pend","Pendiente"],["pago","Pagó"],["deuda","Con deuda"]].map(([v,l])=>`<option value="${v}" ${UI.fEst===v?"selected":""}>${l}</option>`).join("")}</select></label>
+      <label class="f"><span>Medio de pago</span><select id="fMedio"><option value="">Todos</option>${["Efectivo","Transferencia","Mitad y mitad"].map(v=>`<option ${UI.fMedio===v?"selected":""}>${v}</option>`).join("")}</select></label>
+      <div style="display:flex;align-items:flex-end;gap:6px;flex:0 0 auto"><button class="btn sm" id="fHoy">Hoy</button>${UI.fDia||UI.fTurno||UI.fMod||UI.fEst||UI.fMedio?`<button class="btn sm ghost" id="fLimpiar">Ver todas</button>`:""}</div>
     </div>
-    <div class="card scroll-box ${UI.cuotasOpen?"open":""}" id="cuotasBox"><table class="list" id="cuotasTabla"><thead><tr><th>Alumna</th><th>Turno</th><th class="r">Cuota</th><th>Estado</th><th class="c">Efectivo</th><th class="c">Transferencia</th><th></th></tr></thead><tbody>
-      ${[...pendientes,...pagaron].filter(enFiltro).map(a=>{ const ps=pagoDe(a); const tot=pagado(a), fl=falta(a);
+    ${(()=>{ const cnt=f=>activas.filter(f).length; const conMedio=v=>activas.filter(a=>medioDe(a)===v);
+      const sumM=v=>pg.filter(p=>p.concepto!=="reserva" && p.medio===v).reduce((s,p)=>s+Number(p.monto),0);
+      return `<div class="resu"><div><span class="lab">Modalidad</span>${MODS.map(([v,l])=>`<span class="chip">${l} <b>${cnt(a=>(a.modalidad||"1 vez por semana")===v)}</b></span>`).join("")}</div>
+      <div><span class="lab">Pagaron con</span><span class="chip">💵 Efectivo <b>${conMedio("Efectivo").length}</b> · ${money(sumM("Efectivo"))}</span><span class="chip">🏦 Transferencia <b>${conMedio("Transferencia").length}</b> · ${money(sumM("Transferencia"))}</span><span class="chip">Mitad y mitad <b>${conMedio("Mitad y mitad").length}</b></span></div>
+      <div><span class="lab">Estado</span><span class="chip">Pendientes <b>${cnt(a=>estadoDe(a)==="pend")}</b></span><span class="chip">Pagaron <b>${cnt(a=>pagoDe(a).length>0)}</b></span><span class="chip">Con deuda de ${esc(mesPrev)} <b>${cnt(a=>deuda(a)>0)}</b></span></div></div>`; })()}
+    <div class="card scroll-box ${UI.cuotasOpen?"open":""}" id="cuotasBox"><table class="list" id="cuotasTabla"><colgroup><col class="c-al"><col class="c-tu"><col class="c-cu"><col class="c-es"><col class="c-me"><col class="c-mo"><col class="c-ac"></colgroup><thead><tr><th>Alumna</th><th>Turno</th><th>Cuota</th><th class="c">Estado</th><th>Medio de pago</th><th>Monto que pagó</th><th></th></tr></thead><tbody>
+      ${[...pendientes,...pagaron].filter(enFiltro).map(a=>{ const ps=pagoDe(a); const tot=pagado(a), fl=falta(a), dd=deuda(a), pc=esPorClase(a);
         const medios=[...new Set(ps.map(p=>p.medio).filter(x=>x&&x!=="Planilla"))].join(" + ");
-        return `<tr data-n="${esc(a.nombre.toLowerCase())}"><td><button class="linklike" data-ver="${a.id}"><b>${esc(a.nombre)}</b></button>${a.whatsapp?`<div class="small muted">${esc(a.whatsapp)}</div>`:""}</td><td class="small">${esc(turnosDe(a.id).map(turnoCorto).join(", ")||"—")}</td><td class="r num">${money(cuotaMes(a,m))}</td>
-        <td>${!ps.length?`<span class="pill warn">Pendiente</span>`: fl>0?`<span class="pill warn">Pagó ${money(tot)} · falta ${money(fl)}</span>`:`<span class="pill ok">Pagó ${money(tot)}</span>`}${medios?` <span class="small muted">${esc(medios)}</span>`:""}</td>
-        ${(()=>{ const pend=fl>0||!ps.length, monto=money(fl||cuotaMes(a,m)); return `<td class="c qcol" data-lab="Efectivo">${pend?`<button class="qico" data-qpay="${a.id}" data-medio="Efectivo" title="Pagó ${monto} en efectivo" aria-label="Pagó ${monto} en efectivo">💵</button>`:""}</td><td class="c qcol" data-lab="Transferencia">${pend?`<button class="qico" data-qpay="${a.id}" data-medio="Transferencia" title="Pagó ${monto} por transferencia" aria-label="Pagó ${monto} por transferencia">🏦</button>`:""}</td>
-        <td class="r acts">${pend?`<button class="icon-btn mix" data-qpart="${a.id}" title="Pagó una parte o mixto" aria-label="Pagó una parte o mixto">½</button>`:""}${ps.length?`<button class="icon-btn" data-pagos="${a.id}" title="Editar pago" aria-label="Editar pago">🧾</button>`:""}<button class="icon-btn" data-ver="${a.id}" title="Editar alumna" aria-label="Editar alumna">✎</button><button class="icon-btn baja" data-baja="${a.id}" title="Dar de baja" aria-label="Dar de baja">👎</button>`; })()}</td></tr>`;}).join("") || `<tr><td colspan="7" class="empty">No hay alumnas para mostrar.</td></tr>`}
+        const nCl=ps.filter(p=>p.concepto==="clase").reduce((s,p)=>s+Number(p.clases||0),0)||(pc&&ps.length?Math.round(tot/valorClase()):0);
+        const modo=pc?"clase":fl>0||!ps.length?"cuota":dd>0?"deuda":"";
+        const monto=modo==="clase"?valorClase():modo==="cuota"?(fl||cuotaMes(a,m)):modo==="deuda"?dd:0;
+        const ultMedio=(D.pagos.filter(p=>p.alumna_id===a.id && (p.medio==="Efectivo"||p.medio==="Transferencia")).sort((x,y)=>String(y.fecha).localeCompare(String(x.fecha)))[0]||{}).medio||"Transferencia";
+        const estado=pc?(ps.length?`<span class="pill ok">Pagó ${nCl} clase${nCl===1?"":"s"} · ${money(tot)}</span>`:`<span class="pill">Sin clases pagas</span>`)
+          :!ps.length?`<span class="pill warn">Pendiente</span>`: fl>0?`<span class="pill warn">Pagó ${money(tot)} · falta ${money(fl)}</span>`:`<span class="pill ok">Pagó ${money(tot)}</span>`;
+        return `<tr data-n="${esc(a.nombre.toLowerCase())}" data-id="${a.id}" data-modo="${modo}" data-monto="${monto}"><td><button class="linklike" data-ver="${a.id}"><b>${esc(a.nombre)}</b></button>${a.whatsapp?`<div class="small muted">${esc(a.whatsapp)}</div>`:""}</td><td class="small">${esc(turnosDe(a.id).map(turnoCorto).join(", ")||"—")}</td>
+        <td><div class="cuo"><select class="mini" data-mod="${a.id}" aria-label="Modalidad">${MODS.map(([v,l])=>`<option value="${v}" ${(a.modalidad||"1 vez por semana")===v?"selected":""}>${l}</option>`).join("")}${a.modalidad&&!MODS.some(x=>x[0]===a.modalidad)?`<option selected value="${esc(a.modalidad)}">${esc(a.modalidad)}</option>`:""}</select><b class="num">${money(cuotaMes(a,m))}</b></div></td>
+        <td class="c">${estado}${ps.length&&medios&&!pc?`<div class="small muted">${esc(medios)}</div>`:""}${dd>0?`<div><button class="pill warn deudab" data-deuda="${a.id}" title="Cobrar la deuda">Debe ${esc(mesPrev)} ${money(dd)}</button></div>`:""}</td>
+        ${modo?`<td><select class="mini medio" data-medio-sel="${a.id}" aria-label="Medio de pago">${["Efectivo","Transferencia","Mitad y mitad"].map(v=>`<option ${v===ultMedio?"selected":""}>${v}</option>`).join("")}</select></td>
+        <td><div class="monto"><div class="campos"></div><button class="okb" data-anotar="${a.id}">Anotar</button></div><div class="cap">${modo==="deuda"?`deuda de ${esc(mesPrev)} · <button class="linklike" data-nodebe="${a.id}">no debe</button>`:""}</div></td>`
+        :`<td class="small muted">—</td><td class="small muted">Completo</td>`}
+        <td class="r acts"><button class="edb" data-ver="${a.id}">Editar</button><button class="icon-btn baja" data-baja="${a.id}" title="Dar de baja" aria-label="Dar de baja">👎</button></td></tr>`;}).join("") || `<tr><td colspan="7" class="empty">No hay alumnas para mostrar.</td></tr>`}
     </tbody></table></div>
     <div style="text-align:center;margin-top:8px"><button class="btn sm" id="cuotasExp">${UI.cuotasOpen?"Achicar lista":"Expandir lista"}</button></div>
   </div>
@@ -857,31 +899,45 @@ function renderAdmin(){
       if(a.estado==="reserva") await run(sb.from("alumnas").update({estado:"activa"}).eq("id",a.id));
       toast(`Pago de ${a.nombre.split(" ")[0]} anotado: ${filas.map(f=>money(f.monto)+" "+f.medio.toLowerCase()).join(" + ")}`); refresh();
     }catch(e){ btns.forEach(x=>x.disabled=false); } };
-  el.querySelectorAll("[data-qpay]").forEach(b=>b.onclick=()=>{ const a=alumnaById(+b.dataset.qpay); const monto=faltaDe(a);
-    if(!monto){ dlgPago(a,m); return; }
-    guardarPago(a,[{monto, medio:b.dataset.medio}], [...b.closest("tr").querySelectorAll("[data-qpay]")]); });
-  el.querySelectorAll("[data-qpart]").forEach(b=>b.onclick=()=>{ const a=alumnaById(+b.dataset.qpart), tr=b.closest("tr");
-    const ex=tr.nextElementSibling; if(ex && ex.classList.contains("qrow")){ ex.remove(); return; }
-    const nt=document.createElement("tr"); nt.className="qrow";
-    nt.innerHTML=`<td colspan="7"><div class="qform"><span class="small muted">¿Cuánto pagó ${esc(a.nombre.split(" ")[0])}? (falta ${money(faltaDe(a))})</span>
-      <label>💵 Efectivo $ <input inputmode="numeric" class="qef" placeholder="0"></label>
-      <label>🏦 Transferencia $ <input inputmode="numeric" class="qtr" placeholder="0"></label>
-      <span class="qsum small muted"></span>
-      <button class="btn sm primary qok">Anotar pago</button><button class="btn sm ghost qx">Cancelar</button></div></td>`;
-    tr.after(nt); const ef=nt.querySelector(".qef"), trf=nt.querySelector(".qtr"), sum=nt.querySelector(".qsum");
-    const calc=()=>{ const t=(num(ef.value)||0)+(num(trf.value)||0), f=faltaDe(a)-t; sum.textContent=t?`Total ${money(t)}${f>0?` · queda debiendo ${money(f)}`:f<0?` · pagó ${money(-f)} de más`:" · completa la cuota"}`:""; };
-    ef.oninput=trf.oninput=calc; ef.focus();
-    nt.querySelector(".qx").onclick=()=>nt.remove();
-    const ok=()=>{ const filas=[]; const e1=num(ef.value)||0, t1=num(trf.value)||0;
-      if(e1>0) filas.push({monto:e1, medio:"Efectivo"}); if(t1>0) filas.push({monto:t1, medio:"Transferencia"});
-      if(!filas.length){ toast("Poné cuánto pagó en efectivo y/o transferencia", true); return; }
-      guardarPago(a,filas,[...nt.querySelectorAll("button")]); };
-    nt.querySelector(".qok").onclick=ok; [ef,trf].forEach(i=>i.onkeydown=e=>{ if(e.key==="Enter") ok(); }); });
+  const campos=tr=>{ const sel=tr.querySelector("[data-medio-sel]"), box=tr.querySelector(".campos"); if(!sel||!box) return;
+    const prev=[...box.querySelectorAll("input")].reduce((s,i)=>s+(num(i.value)||0),0)||Number(tr.dataset.monto)||0;
+    const fmt=v=>v?Number(v).toLocaleString("es-AR"):"";
+    const c=(e,md,v)=>`<div class="campo"><span class="e">${e}</span>$ <input inputmode="numeric" data-md="${md}" value="${fmt(v)}" aria-label="Monto ${md.toLowerCase()}"></div>`;
+    box.innerHTML=sel.value==="Mitad y mitad"?c("💵","Efectivo",Math.round(prev/2))+c("🏦","Transferencia",prev-Math.round(prev/2)):sel.value==="Efectivo"?c("💵","Efectivo",prev):c("🏦","Transferencia",prev);
+    box.querySelectorAll("input").forEach(i=>i.onkeydown=e=>{ if(e.key==="Enter") tr.querySelector("[data-anotar]").click(); }); };
+  el.querySelectorAll("#cuotasTabla tr[data-modo]").forEach(tr=>{ if(!tr.dataset.modo) return; campos(tr); const sel=tr.querySelector("[data-medio-sel]"); if(sel) sel.onchange=()=>campos(tr); });
+  el.querySelectorAll("[data-deuda]").forEach(b=>b.onclick=()=>{ const a=alumnaById(+b.dataset.deuda), tr=b.closest("tr");
+    if(!tr.querySelector("[data-medio-sel]")){ return; }
+    tr.dataset.modo="deuda"; tr.dataset.monto=deudaPrev(a,m); tr.querySelector(".campos").innerHTML=""; campos(tr);
+    tr.querySelector(".cap").innerHTML=`deuda de ${esc(MESES[+mesMas(m,-1).slice(5)-1])} · <button class="linklike" data-nodebe="${a.id}">no debe</button>`; bindNoDebe(tr); tr.querySelector(".campos input").focus(); });
+  const bindNoDebe=root=>root.querySelectorAll("[data-nodebe]").forEach(b=>b.onclick=async()=>{ const a=alumnaById(+b.dataset.nodebe), pv=mesMas(m,-1);
+    if(!confirm(`¿${a.nombre} no debe nada de ${mesLabel(pv)}? Se deja de mostrar la deuda.`)) return;
+    try{ await run(sb.from("parametros").upsert({clave:`sin_deuda_${pv}_alumna_${a.id}`, valor:"1", updated_at:new Date().toISOString()}),"Listo, sin deuda"); refresh(); }catch(e){} });
+  bindNoDebe(el);
+  el.querySelectorAll("[data-anotar]").forEach(b=>b.onclick=async()=>{ const a=alumnaById(+b.dataset.anotar), tr=b.closest("tr"), modo=tr.dataset.modo;
+    const filas=[...tr.querySelectorAll(".campos input")].map(i=>({monto:num(i.value)||0, medio:i.dataset.md})).filter(f=>f.monto>0);
+    if(!filas.length){ toast("Poné el monto que pagó", true); return; }
+    const total=filas.reduce((s,f)=>s+f.monto,0), fecha=m===hoy().slice(0,7)?hoy():m+"-01";
+    const base={alumna_id:a.id, fecha, mes:modo==="deuda"?mesMas(m,-1):m, concepto:modo==="deuda"?"deuda":modo==="clase"?"clase":"cuota"};
+    const rows=filas.map((f,k)=>({...base, ...f, ...(modo==="clase"&&k===0?{clases:Math.max(1,Math.round(total/valorClase()))}:{})}));
+    const btns=[...tr.querySelectorAll("button")]; btns.forEach(x=>x.disabled=true);
+    try{ await run(sb.from("pagos").insert(rows));
+      if(a.estado==="reserva") await run(sb.from("alumnas").update({estado:"activa"}).eq("id",a.id));
+      toast(`Pago de ${a.nombre.split(" ")[0]} anotado: ${filas.map(f=>money(f.monto)+" "+f.medio.toLowerCase()).join(" + ")}${modo==="deuda"?" (deuda)":""}`); refresh();
+    }catch(e){ btns.forEach(x=>x.disabled=false); } });
+  el.querySelectorAll("[data-mod]").forEach(sel=>sel.onchange=async()=>{ const a=alumnaById(+sel.dataset.mod), mod=sel.value;
+    const row={modalidad:mod}; if(mod!=="Por clase" && !cuotaFija(m)) row.precio_mensual=precioOpcion(a,mod,m);
+    try{ await run(sb.from("alumnas").update(row).eq("id",a.id));
+      if(param(`cuota_${m}_alumna_${a.id}`)) await sb.from("parametros").upsert({clave:`cuota_${m}_alumna_${a.id}`, valor:"", updated_at:new Date().toISOString()});
+      toast(`${a.nombre.split(" ")[0]}: ${MODS.find(x=>x[0]===mod)?.[1]||mod}`); refresh(); }catch(e){} });
+  $("#valorClase").onchange=async e=>{ const v=num(e.target.value); if(!v){ toast("Poné el valor de la clase", true); return; }
+    try{ await run(sb.from("parametros").upsert({clave:"valor_clase_suelta", valor:String(v), updated_at:new Date().toISOString()}),"Valor de la clase actualizado"); refresh(); }catch(err){} };
+  [["#fMod","fMod"],["#fEst","fEst"],["#fMedio","fMedio"]].forEach(([id,k])=>$(id).onchange=e=>{ UI[k]=e.target.value; renderAdmin(); });
   el.querySelectorAll("[data-pagos]").forEach(b=>b.onclick=()=>dlgPagosMes(alumnaById(+b.dataset.pagos), m));
   $("#fDia").onchange=e=>{UI.fDia=e.target.value; UI.fTurno=""; renderAdmin();};
   $("#fTurno").onchange=e=>{UI.fTurno=e.target.value; renderAdmin();};
   $("#fHoy").onclick=()=>{ const d=new Date().getDay()||7; UI.fDia=String(d); UI.fTurno=""; UI.mes=hoy().slice(0,7); renderAdmin(); };
-  const fl=$("#fLimpiar"); if(fl) fl.onclick=()=>{UI.fDia="";UI.fTurno="";renderAdmin();};
+  const fl=$("#fLimpiar"); if(fl) fl.onclick=()=>{UI.fDia="";UI.fTurno="";UI.fMod="";UI.fEst="";UI.fMedio="";renderAdmin();};
   el.querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>dlgAlumna(alumnaById(+b.dataset.ver)));
   el.querySelectorAll("[data-baja]").forEach(b=>b.onclick=()=>darDeBaja(alumnaById(+b.dataset.baja)));
   el.querySelectorAll("[data-mov]").forEach(b=>b.onclick=()=>dlgMov(D.movimientos.find(x=>x.id===+b.dataset.mov)));
@@ -945,7 +1001,7 @@ function dlgPagosMes(a, m){
       <label class="f"><span>Medio</span><select name="medio_${p.id}">${[...new Set([...MEDIOS, p.medio||""])].map(x=>`<option value="${esc(x)}" ${p.medio===x?"selected":""}>${esc(x||"Sin dato")}</option>`).join("")}</select></label>
       <label class="f"><span>Fecha</span><input type="date" name="fecha_${p.id}" value="${esc(p.fecha)}"></label></div>
       <div class="row"><label class="f"><span>Mes que paga</span><input type="month" name="mes_${p.id}" value="${esc(p.mes)}"></label>
-      <label class="f"><span>Concepto</span><select name="concepto_${p.id}">${[["cuota","Cuota"],["reserva","Seña / reserva"],["otro","Otro"]].map(([v,l])=>`<option value="${v}" ${p.concepto===v?"selected":""}>${l}</option>`).join("")}</select></label>
+      <label class="f"><span>Concepto</span><select name="concepto_${p.id}">${[["cuota","Cuota"],["clase","Clase suelta"],["deuda","Deuda de un mes anterior"],["reserva","Seña / reserva"],["otro","Otro"]].map(([v,l])=>`<option value="${v}" ${p.concepto===v?"selected":""}>${l}</option>`).join("")}</select></label>
       <div style="display:flex;align-items:flex-end;flex:0 0 auto"><button type="button" class="btn sm danger" data-borrar="${p.id}">Borrar</button></div></div>
     </div>`).join("") || `<p class="muted">No hay pagos cargados en este mes.</p>`}`,
     actions:`<button type="button" class="btn left" id="otroPago">+ Otro pago</button><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">Guardar</button>`});
