@@ -162,19 +162,23 @@ table.list td.r,table.list th.r{text-align:right}
 .qbtn:hover{background:var(--accent);color:#fff}
 .qbtn.ghost{border-color:var(--border,#e6dccf);color:var(--muted);font-weight:500}
 th.c,td.c{text-align:center}
-#cuotasTabla{table-layout:fixed;width:100%;min-width:1040px}
+#cuotasTabla{table-layout:fixed;width:100%;min-width:1080px}
+#cuotasTabla .c-fe{width:96px}
+.resb{border:1px solid var(--accent);color:var(--accent-strong);background:var(--surface);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.resv{border:0;cursor:pointer;font:inherit;font-size:12px}
 #cuotasTabla td{vertical-align:middle}
-#cuotasTabla .c-al{width:14%}#cuotasTabla .c-tu{width:8%}#cuotasTabla .c-cu{width:17%}#cuotasTabla .c-es{width:16%}#cuotasTabla .c-me{width:13%}#cuotasTabla .c-mo{width:21%}#cuotasTabla .c-ac{width:11%}
+#cuotasTabla .c-al{width:128px}#cuotasTabla .c-tu{width:84px}#cuotasTabla .c-cu{width:196px}#cuotasTabla .c-es{width:150px}#cuotasTabla .c-me{width:142px}#cuotasTabla .c-mo{width:212px}#cuotasTabla .c-ac{width:112px}
+#cuotasTabla th,#cuotasTabla td{padding-left:7px;padding-right:7px}
 .cuo{display:flex;align-items:center;gap:10px}
-.cuo select{width:118px;flex:0 0 118px;padding:6px 8px;font-size:13px;border-radius:8px}
+.cuo select{width:112px;flex:0 0 112px;padding:6px 8px;font-size:13px;border-radius:8px}
 .cuo b{text-align:left;white-space:nowrap}
-select.medio{width:100%;max-width:160px;padding:6px 8px;font-size:13px;border-radius:8px}
+select.medio{width:100%;max-width:150px;padding:6px 8px;font-size:13px;border-radius:8px}
 .monto{display:flex;align-items:center;gap:10px}
 .campos{display:flex;flex-direction:column;gap:6px}
 .campo{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .campo .e{width:22px;text-align:center;font-size:16px}
-.campo input{width:92px;text-align:right;padding:6px 8px;font-size:13px;border-radius:8px}
-.okb{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;width:72px}
+.campo input{width:84px;text-align:right;padding:6px 8px;font-size:13px;border-radius:8px}
+.okb{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;width:66px}
 .okb:disabled{opacity:.5;cursor:wait}
 .edb{border:1px solid var(--surface-2);background:var(--surface);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer;margin-right:4px}
 .cap{font-size:11px;color:var(--muted);margin:2px 0 0 28px}
@@ -370,7 +374,12 @@ const cuotaFija=m=>{ const v=num(param("cuota_fija_"+m)||""); return v>0?v:null;
 const valorClase=()=>Number(param("valor_clase_suelta")||25000);
 const esPorClase=a=>a.modalidad==="Por clase";
 const MODS=[["Por clase","Por clase"],["1 vez por semana","1 x semana"],["2 veces por semana","2 x semana"]];
-const cuotaMes=(a,m)=>{ if(esPorClase(a)) return valorClase(); const pa=Number(param(`cuota_${m}_alumna_${a.id}`)||0); if(pa) return pa; const f=cuotaFija(m); if(!f) return Number(a.precio_mensual||0); return /2 veces/.test(a.modalidad||"")?f*2:f; };
+const MES_RESERVA="2027-02", RESERVA_MONTO={"1 vez por semana":60000,"2 veces por semana":100000};
+const esAdelanto=p=>p.concepto==="reserva" && p.mes>mesDe(p.fecha);
+const reservasDe=(a,mes)=>D.pagos.filter(p=>p.alumna_id===a.id && esAdelanto(p) && p.mes===mes);
+const modDeReserva=p=>/2 x semana/.test(p.nota||"")?"2 veces por semana":"1 vez por semana";
+const turnoDeReserva=p=>{ const x=String(p.nota||"").split(" · "); return x.length>2?x[x.length-1]:""; };
+const cuotaMes=(a,m)=>{ if(esPorClase(a)) return valorClase(); const pa=Number(param(`cuota_${m}_alumna_${a.id}`)||0); if(pa) return pa; const rv=reservasDe(a,m)[0]; if(rv && !cuotaFija(m)) return PRECIOS_NUEVAS[modDeReserva(rv)]; const f=cuotaFija(m); if(!f) return Number(a.precio_mensual||0); return /2 veces/.test(a.modalidad||"")?f*2:f; };
 const finClases=m=>param("fin_clases_"+m)||null;
 const UI = { fDia:"", fTurno:"", fMod:"", fEst:"", fMedio:"", alTurno:"", tab: "aula", mes: hoy().slice(0,7), cart: [], canal: "Efectivo", prodQ: "", prodCat: "Todas", alQ: "", alFiltro: "activas", ventasMes: hoy().slice(0,7), mkView: "productos" };
 try { const t = localStorage.getItem("ec_tab"); if (t) UI.tab = t; } catch(e) {}
@@ -413,9 +422,9 @@ function ordTurno(a,b){ return a.dia_orden-b.dia_orden || a.hora_desde-b.hora_de
 function ocupantes(tid){ return D.inscripciones.filter(i=>i.turno_id===tid).map(i=>alumnaById(i.alumna_id)).filter(a=>a && a.estado!=="baja").sort((a,b)=>a.nombre.localeCompare(b.nombre)); }
 function libres(t){ return Math.max(0,(t.cupo_max||CUPO_DEFAULT) - ocupantes(t.id).length); }
 // pagos que entran en la caja de ese mes (las deudas cuentan en el mes en que se cobraron)
-function pagosDeMes(m){ return D.pagos.filter(p=>p.concepto==="deuda"?mesDe(p.fecha)===m:p.mes===m); }
+function pagosDeMes(m){ return D.pagos.filter(p=>(p.concepto==="deuda"||esAdelanto(p))?mesDe(p.fecha)===m:p.mes===m); }
 function precioOpcion(a,mod,m){ if(mod==="Por clase") return valorClase(); if(mod===a.modalidad) return cuotaMes(a,m); const f=cuotaFija(m); if(f) return /2 veces/.test(mod)?f*2:f; return PRECIOS_NUEVAS[mod]??Number(a.precio_mensual||0); }
-function deudaPrev(a,m){ if(esPorClase(a)) return 0; const pv=mesMas(m,-1); if(param(`sin_deuda_${pv}_alumna_${a.id}`)) return 0;
+function deudaPrev(a,m){ if(esPorClase(a)) return 0; const pv=mesMas(m,-1); if(param(`sin_deuda_${pv}_alumna_${a.id}`)) return 0; if(!D.pagos.some(p=>p.mes===pv && p.concepto==='cuota')) return 0;
   const [y,mo]=pv.split("-").map(Number), fin=`${pv}-${String(new Date(y,mo,0).getDate()).padStart(2,"0")}`; if(a.fecha_alta && a.fecha_alta>fin) return 0;
   const ps=D.pagos.filter(p=>p.alumna_id===a.id && p.concepto!=="reserva"); const pag=ps.filter(p=>p.mes===pv).reduce((s,p)=>s+Number(p.monto),0);
   if(!pag && !ps.some(p=>p.mes<pv)) return 0; return Math.max(0, cuotaMes(a,pv)-pag); }
@@ -747,8 +756,9 @@ function renderAdmin(){
   const el=$("#tab-admin"), m=UI.mes, r=resumenMes(m);
   const pg=D.pagos.filter(p=>p.mes===m);
   // quién debe cuota este mes: activas
-  const activas=D.alumnas.filter(a=>a.estado==="activa").sort((a,b)=>a.nombre.localeCompare(b.nombre));
-  const pagoDe=a=>pg.filter(p=>p.alumna_id===a.id && p.concepto!=="reserva");
+  const activas=D.alumnas.filter(a=>a.estado==="activa" || (a.estado==="reserva" && reservasDe(a,m).length)).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  const pagoDe=a=>pg.filter(p=>p.alumna_id===a.id && (p.concepto!=="reserva" || esAdelanto(p)));
+  const showRes=m<MES_RESERVA, mesResTxt=mesTitulo(MES_RESERVA), mesResCorto=MESES[+MES_RESERVA.slice(5)-1];
   const pagado=a=>pagoDe(a).reduce((s,p)=>s+Number(p.monto),0);
   const falta=a=>esPorClase(a)?0:Math.max(0,cuotaMes(a,m)-pagado(a));
   const pagaron=activas.filter(a=>esPorClase(a) || (pagoDe(a).length && falta(a)===0));
@@ -778,7 +788,7 @@ function renderAdmin(){
       <h2>Administración</h2>
       <div class="month-nav"><button class="btn sm" id="mPrev" aria-label="Mes anterior">‹</button><span class="m">${esc(mesLabel(m))}</span><button class="btn sm" id="mNext" aria-label="Mes siguiente">›</button></div>
     </div>
-    <nav class="quick" aria-label="Ir a">${[["sec-cuotas","Cuotas"],["sec-caja","Ingresos, gastos y estadísticas"],["sec-caro","Horas de Caro"],["sec-anio","Resumen del año"]].map(([id,l])=>`<button type="button" data-go="${id}">${l}</button>`).join("")}</nav>
+    <nav class="quick" aria-label="Ir a">${[["sec-cuotas","Cuotas"],...(UI.mes<MES_RESERVA?[["sec-res","Reservas febrero"]]:[]),["sec-caja","Ingresos, gastos y estadísticas"],["sec-caro","Horas de Caro"],["sec-anio","Resumen del año"]].map(([id,l])=>`<button type="button" data-go="${id}">${l}</button>`).join("")}</nav>
     <div class="kpis">
       <div class="card kpi main"><div class="lab">Balance del mes</div><div class="val num">${money(r.balance)}</div><div class="sub">ingresos menos gastos</div></div>
       <div class="card kpi"><div class="lab">Cuotas</div><div class="val num">${money(r.cuotas)}</div><div class="sub">${pagaron.length} de ${activas.length} activas pagaron</div></div>
@@ -808,7 +818,7 @@ function renderAdmin(){
       return `<div class="resu"><div><span class="lab">Modalidad</span>${MODS.map(([v,l])=>`<span class="chip">${l} <b>${cnt(a=>(a.modalidad||"1 vez por semana")===v)}</b></span>`).join("")}</div>
       <div><span class="lab">Pagaron con</span><span class="chip">💵 Efectivo <b>${conMedio("Efectivo").length}</b> · ${money(sumM("Efectivo"))}</span><span class="chip">🏦 Transferencia <b>${conMedio("Transferencia").length}</b> · ${money(sumM("Transferencia"))}</span><span class="chip">Mitad y mitad <b>${conMedio("Mitad y mitad").length}</b></span></div>
       <div><span class="lab">Estado</span><span class="chip">Pendientes <b>${cnt(a=>estadoDe(a)==="pend")}</b></span><span class="chip">Pagaron <b>${cnt(a=>pagoDe(a).length>0)}</b></span><span class="chip">Con deuda de ${esc(mesPrev)} <b>${cnt(a=>deuda(a)>0)}</b></span></div></div>`; })()}
-    <div class="card scroll-box ${UI.cuotasOpen?"open":""}" id="cuotasBox"><table class="list" id="cuotasTabla"><colgroup><col class="c-al"><col class="c-tu"><col class="c-cu"><col class="c-es"><col class="c-me"><col class="c-mo"><col class="c-ac"></colgroup><thead><tr><th>Alumna</th><th>Turno</th><th>Cuota</th><th class="c">Estado</th><th>Medio de pago</th><th>Monto que pagó</th><th></th></tr></thead><tbody>
+    <div class="card scroll-box ${UI.cuotasOpen?"open":""}" id="cuotasBox"><table class="list" id="cuotasTabla"><colgroup><col class="c-al"><col class="c-tu"><col class="c-cu"><col class="c-es"><col class="c-me"><col class="c-mo">${showRes?`<col class="c-fe">`:""}<col class="c-ac"></colgroup><thead><tr><th>Alumna</th><th>Turno</th><th>Cuota</th><th class="c">Estado</th><th>Medio de pago</th><th>Monto que pagó</th>${showRes?`<th class="c">${esc(mesResCorto[0].toUpperCase()+mesResCorto.slice(1))}</th>`:""}<th></th></tr></thead><tbody>
       ${[...pendientes,...pagaron].filter(enFiltro).map(a=>{ const ps=pagoDe(a); const tot=pagado(a), fl=falta(a), dd=deuda(a), pc=esPorClase(a);
         const medios=[...new Set(ps.map(p=>p.medio).filter(x=>x&&x!=="Planilla"))].join(" + ");
         const nCl=ps.filter(p=>p.concepto==="clase").reduce((s,p)=>s+Number(p.clases||0),0)||(pc&&ps.length?Math.round(tot/valorClase()):0);
@@ -823,10 +833,29 @@ function renderAdmin(){
         ${modo?`<td><select class="mini medio" data-medio-sel="${a.id}" aria-label="Medio de pago">${["Efectivo","Transferencia","Mitad y mitad"].map(v=>`<option ${v===ultMedio?"selected":""}>${v}</option>`).join("")}</select></td>
         <td><div class="monto"><div class="campos"></div><button class="okb" data-anotar="${a.id}">Anotar</button></div><div class="cap">${modo==="deuda"?`deuda de ${esc(mesPrev)} · <button class="linklike" data-nodebe="${a.id}">no debe</button>`:""}</div></td>`
         :`<td class="small muted">—</td><td class="small muted">Completo</td>`}
-        <td class="r acts"><button class="edb" data-ver="${a.id}">Editar</button><button class="icon-btn baja" data-baja="${a.id}" title="Dar de baja" aria-label="Dar de baja">👎</button></td></tr>`;}).join("") || `<tr><td colspan="7" class="empty">No hay alumnas para mostrar.</td></tr>`}
+        ${showRes?`<td class="c">${(()=>{ const rv=reservasDe(a,MES_RESERVA); if(!rv.length) return `<button class="resb" data-reservar="${a.id}">Reservar</button>`; const t=rv.reduce((s,p)=>s+Number(p.monto),0); return `<button class="pill ok resv" data-verres="${a.id}" title="Ver o corregir la reserva">Reservó ${money(t)}</button><div class="cap" style="margin:2px 0 0">${esc(MODS.find(x=>x[0]===modDeReserva(rv[0]))[1])}</div>`; })()}</td>`:""}
+        <td class="r acts"><button class="edb" data-ver="${a.id}">Editar</button><button class="icon-btn baja" data-baja="${a.id}" title="Dar de baja" aria-label="Dar de baja">👎</button></td></tr>`;}).join("") || `<tr><td colspan="${showRes?8:7}" class="empty">No hay alumnas para mostrar.</td></tr>`}
     </tbody></table></div>
     <div style="text-align:center;margin-top:8px"><button class="btn sm" id="cuotasExp">${UI.cuotasOpen?"Achicar lista":"Expandir lista"}</button></div>
   </div>
+
+  ${(()=>{ const rs=D.pagos.filter(p=>esAdelanto(p) && p.mes===MES_RESERVA); if(!showRes && !rs.length) return "";
+    const porAl={}; rs.forEach(p=>{ (porAl[p.alumna_id]=porAl[p.alumna_id]||[]).push(p); });
+    const filas=Object.entries(porAl).map(([id,ps])=>({a:alumnaById(+id)||{id:+id,nombre:"(alumna borrada)"},ps,tot:ps.reduce((s,p)=>s+Number(p.monto),0),mod:modDeReserva(ps[0])})).sort((x,y)=>String(x.a.nombre).localeCompare(String(y.a.nombre)));
+    const n2=filas.filter(f=>/2 veces/.test(f.mod)).length, nuevas=filas.filter(f=>f.a.estado==="reserva").length;
+    return `<div class="section" id="sec-res">
+    <div class="section-head"><h3>Reservas <span class="tsep">|</span> ${esc(mesResTxt)}</h3><button class="btn sm primary" id="nuevaRes">+ Nueva reserva</button></div>
+    <div class="card pad">
+      <div class="stats" style="margin-bottom:12px">
+        <div class="stat"><div class="lab">Reservas</div><div class="val num">${filas.length}</div></div>
+        <div class="stat"><div class="lab">Cobrado en reservas</div><div class="val num">${money(rs.reduce((s,p)=>s+Number(p.monto),0))}</div></div>
+        <div class="stat"><div class="lab">1 x semana / 2 x semana</div><div class="val num">${filas.length-n2} / ${n2}</div></div>
+        <div class="stat"><div class="lab">Gente nueva</div><div class="val num">${nuevas}</div></div>
+      </div>
+      ${filas.length?`<div class="scroll-x"><table class="list"><thead><tr><th>Nombre</th><th>Turno ${esc(mesResCorto)}</th><th>Modalidad</th><th class="r">Reserva</th><th>Cobrada</th><th class="r">Le queda en ${esc(mesResCorto)}</th></tr></thead><tbody>
+      ${filas.map(f=>`<tr><td><button class="linklike" data-ver="${f.a.id}"><b>${esc(f.a.nombre)}</b></button>${f.a.estado==="reserva"?` <span class="pill">Nueva</span>`:""}</td><td class="small">${esc(turnoDeReserva(f.ps[0])||"—")}</td><td>${esc(MODS.find(x=>x[0]===f.mod)[1])}</td><td class="r num">${money(f.tot)}</td><td class="small">${f.ps.map(p=>`${esc(String(p.fecha).slice(8,10)+"/"+String(p.fecha).slice(5,7))} · ${p.medio==="Efectivo"?"💵":p.medio==="Transferencia"?"🏦":esc(p.medio||"")}`).join("<br>")}</td><td class="r num">${money(Math.max(0,PRECIOS_NUEVAS[f.mod]-f.tot))}</td></tr>`).join("")}
+      </tbody></table></div>`:`<div class="empty">Todavía no hay reservas para ${esc(mesResTxt)}.</div>`}
+    </div></div>`; })()}
 
   <div class="section" id="sec-caja">
     <div class="section-head"><h3>Ingresos, gastos y estadísticas <span class="tsep">|</span> ${esc(mesTitulo(m))}</h3></div>
@@ -932,6 +961,10 @@ function renderAdmin(){
       toast(`${a.nombre.split(" ")[0]}: ${MODS.find(x=>x[0]===mod)?.[1]||mod}`); refresh(); }catch(e){} });
   $("#valorClase").onchange=async e=>{ const v=num(e.target.value); if(!v){ toast("Poné el valor de la clase", true); return; }
     try{ await run(sb.from("parametros").upsert({clave:"valor_clase_suelta", valor:String(v), updated_at:new Date().toISOString()}),"Valor de la clase actualizado"); refresh(); }catch(err){} };
+  el.querySelectorAll("[data-reservar]").forEach(b=>b.onclick=()=>dlgReservaFeb(alumnaById(+b.dataset.reservar)));
+  el.querySelectorAll("[data-verres]").forEach(b=>b.onclick=()=>dlgPagosMes(alumnaById(+b.dataset.verres), MES_RESERVA));
+  const nr=$("#nuevaRes"); if(nr) nr.onclick=()=>dlgReservaFeb(null);
+  el.querySelectorAll("#sec-res [data-ver]").forEach(b=>b.onclick=()=>dlgAlumna(alumnaById(+b.dataset.ver)));
   [["#fMod","fMod"],["#fEst","fEst"],["#fMedio","fMedio"]].forEach(([id,k])=>$(id).onchange=e=>{ UI[k]=e.target.value; renderAdmin(); });
   el.querySelectorAll("[data-pagos]").forEach(b=>b.onclick=()=>dlgPagosMes(alumnaById(+b.dataset.pagos), m));
   $("#fDia").onchange=e=>{UI.fDia=e.target.value; UI.fTurno=""; renderAdmin();};
@@ -989,6 +1022,35 @@ function dlgPago(a, m){
       await run(sb.from("pagos").insert(filas));
       if(fd.get("activar")) await run(sb.from("alumnas").update({estado:"activa"}).eq("id",a.id));
       closeDialog(); toast("Pago registrado"); refresh();
+    }catch(err){}
+  };
+}
+function dlgReservaFeb(a){
+  const nueva=!a, mesTxt=mesTitulo(MES_RESERVA);
+  const ts=D.turnos.filter(t=>t.activo).sort(ordTurno), mio=a?turnosDe(a.id)[0]:null;
+  const mod0=a && /2 veces/.test(a.modalidad||"")?"2 veces por semana":"1 vez por semana";
+  const f=openDialog({title:nueva?`Nueva reserva · ${mesTxt}`:`Reserva de ${a.nombre} · ${mesTxt}`, body:`
+    ${nueva?`<div class="row"><label class="f"><span>Nombre y apellido</span><input name="nombre" required></label><label class="f"><span>WhatsApp</span><input name="whatsapp" inputmode="tel"></label></div>`:""}
+    <label class="f"><span>¿Cómo viene en ${esc(mesTxt.split(" ")[0].toLowerCase())}?</span><select name="mod">${["1 vez por semana","2 veces por semana"].map(v=>`<option value="${v}" ${v===mod0?"selected":""}>${MODS.find(x=>x[0]===v)[1]} · ${money(PRECIOS_NUEVAS[v])} por mes</option>`).join("")}</select></label>
+    <label class="f"><span>Turno</span><select name="turno"><option value="">A definir</option>${ts.map(t=>`<option value="${t.id}" ${mio&&mio.id===t.id?"selected":""}>${esc(turnoCorto(t))}${mio&&mio.id===t.id?" (el mismo)":""}</option>`).join("")}</select></label>
+    <div class="row"><label class="f"><span>Medio de pago</span><select name="medio"><option>Transferencia</option><option>Efectivo</option></select></label>
+    <label class="f"><span>Monto de la reserva</span><div class="campo"><span class="e" id="resEmo">🏦</span>$ <input name="monto" inputmode="numeric" value="${RESERVA_MONTO[mod0].toLocaleString("es-AR")}" style="width:110px"></div></label>
+    <label class="f"><span>Fecha</span><input type="date" name="fecha" value="${hoy()}"></label></div>
+    <div class="small muted" id="resQueda"></div>`,
+    actions:`<button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">Anotar reserva</button>`});
+  let tocado=false;
+  const upd=()=>{ const mod=f.mod.value, v=num(f.monto.value)||0; $("#resQueda",f).innerHTML=`${esc(mesTxt.split(" ")[0])}: cuota ${money(PRECIOS_NUEVAS[mod])} − reserva ${money(v)} = <b>le quedan ${money(Math.max(0,PRECIOS_NUEVAS[mod]-v))}</b>`; $("#resEmo",f).textContent=f.medio.value==="Efectivo"?"💵":"🏦"; };
+  f.monto.oninput=()=>{ tocado=true; upd(); }; f.medio.onchange=upd;
+  f.mod.onchange=()=>{ if(!tocado) f.monto.value=RESERVA_MONTO[f.mod.value].toLocaleString("es-AR"); upd(); }; upd();
+  f.onsubmit=async e=>{ e.preventDefault(); if(e.submitter && e.submitter.value==="cancel"){ closeDialog(); return; }
+    const monto=num(f.monto.value), mod=f.mod.value, t=ts.find(x=>x.id===+f.turno.value);
+    if(!monto){ toast("Poné el monto de la reserva", true); return; }
+    try{
+      let al=a;
+      if(nueva){ const nom=f.nombre.value.trim(); if(!nom){ toast("Poné el nombre", true); return; }
+        [al]=await run(sb.from("alumnas").insert({nombre:nom, whatsapp:f.whatsapp.value||null, estado:"reserva", modalidad:mod, precio_mensual:PRECIOS_NUEVAS[mod]}).select()); }
+      await run(sb.from("pagos").insert({alumna_id:al.id, mes:MES_RESERVA, fecha:f.fecha.value||hoy(), monto, medio:f.medio.value, concepto:"reserva", nota:`Reserva ${mesTxt.toLowerCase()} · ${MODS.find(x=>x[0]===mod)[1]} · ${t?turnoCorto(t):"Turno a definir"}`}));
+      closeDialog(); toast(`Reserva de ${al.nombre.split(" ")[0]} anotada: ${money(monto)}`); refresh();
     }catch(err){}
   };
 }
