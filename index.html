@@ -216,6 +216,15 @@ td.acts{white-space:nowrap}
 .seat{flex:1;height:8px;border-radius:4px;background:var(--surface-2)}
 .seat.on{background:var(--accent)}
 .seat.res{background:var(--warn)}
+.seat.f-sigue,.dot.f-sigue{background:#3c9a5f}.seat.f-pend,.dot.f-pend{background:#e7b416}.seat.f-nueva,.dot.f-nueva{background:#9b59d0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border,#e6dccf);flex:0 0 10px}
+.dot.f-sigue,.dot.f-pend,.dot.f-nueva{border-color:transparent}
+.turno li.f-sigue{background:#e6f4ea}.turno li.f-pend{background:#fdf4d7}.turno li.f-nueva{background:#f1e6f9}
+.turno li .fl{color:var(--muted)}
+.pill.nueva{background:#f1e6f9;color:#7b3fb0}
+.leyenda{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;margin:-4px 0 12px;color:var(--muted)}
+.leyenda span{display:inline-flex;align-items:center;gap:6px}
+.wslot .seats{margin:4px 0 2px}
 .turno ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 .turno li{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:8px;cursor:pointer}
 .turno li:hover{background:var(--surface-2)}
@@ -421,6 +430,17 @@ function turnosDe(aid){ return D.inscripciones.filter(i=>i.alumna_id===aid).map(
 function ordTurno(a,b){ return a.dia_orden-b.dia_orden || a.hora_desde-b.hora_desde; }
 function ocupantes(tid){ return D.inscripciones.filter(i=>i.turno_id===tid).map(i=>alumnaById(i.alumna_id)).filter(a=>a && a.estado!=="baja").sort((a,b)=>a.nombre.localeCompare(b.nombre)); }
 function libres(t){ return Math.max(0,(t.cupo_max||CUPO_DEFAULT) - ocupantes(t.id).length); }
+// Febrero: verde = alumna actual que ya pagó la reserva, amarillo = alumna actual sin confirmar, violeta = gente nueva
+const EST_FEB={sigue:"Ya renovó", pend:"No confirmó", nueva:"Nueva"};
+function estadoFeb(a){ const r=reservasDe(a,MES_RESERVA).length; if(a.estado==="reserva") return r?"nueva":"pend"; return r?"sigue":"pend"; }
+function turnosFeb(a){ const cur=turnosDe(a.id), rv=reservasDe(a,MES_RESERVA)[0]; if(!rv) return cur;
+  const tx=turnoDeReserva(rv), t=D.turnos.find(x=>x.activo && turnoCorto(x)===tx); if(!t || cur.some(c=>c.id===t.id)) return cur.length?cur:(t?[t]:[]); return [t]; }
+function ocupantesFeb(tid){ const ord={sigue:0,nueva:1,pend:2};
+  return D.alumnas.filter(a=>a.estado!=="baja" && (a.estado==="activa"||reservasDe(a,MES_RESERVA).length||turnosDe(a.id).length) && turnosFeb(a).some(t=>t.id===tid))
+    .map(a=>({a,e:estadoFeb(a)})).sort((x,y)=>ord[x.e]-ord[y.e]||x.a.nombre.localeCompare(y.a.nombre)); }
+function cuposFeb(t){ const occ=ocupantesFeb(t.id), max=t.cupo_max||CUPO_DEFAULT, n=e=>occ.filter(x=>x.e===e).length;
+  return {occ,max,sigue:n("sigue"),nueva:n("nueva"),pend:n("pend"),libres:Math.max(0,max-occ.length)}; }
+const seatsFeb=c=>Array.from({length:c.max},(_,i)=>{ const x=c.occ[i]; return `<span class="seat ${x?"f-"+x.e:""}"></span>`; }).join("");
 // pagos que entran en la caja de ese mes (las deudas cuentan en el mes en que se cobraron)
 function pagosDeMes(m){ return D.pagos.filter(p=>(p.concepto==="deuda"||esAdelanto(p))?mesDe(p.fecha)===m:p.mes===m); }
 function precioOpcion(a,mod,m){ if(mod==="Por clase") return valorClase(); if(mod===a.modalidad) return cuotaMes(a,m); const f=cuotaFija(m); if(f) return /2 veces/.test(mod)?f*2:f; return PRECIOS_NUEVAS[mod]??Number(a.precio_mensual||0); }
@@ -494,8 +514,9 @@ function renderAula(){
   </div>
   ${salaEspera()}
   <div class="section">
-    <div class="section-head"><h3>Dónde hay lugar</h3></div>
-    ${activos.length?`<div class="week">${[...new Set(activos.map(t=>t.dia_orden))].sort((a,b)=>a-b).map(o=>{const ts=activos.filter(t=>t.dia_orden===o); return `<div class="wday"><div class="wd">${esc(ts[0].dia)}</div>${ts.map(t=>{const l=libres(t); return `<div class="wslot ${l===0?"full":l>=3?"ok":"warn"}"><span class="wh">${t.hora_desde} a ${t.hora_hasta} hs</span>${t.profe?`<span class="wp">${esc(t.profe)}</span>`:""}<span class="wl">${l===0?"Completo":l+" "+(l===1?"lugar":"lugares")}</span></div>`;}).join("")}</div>`;}).join("")}</div>`:`<span class="muted">No hay turnos activos.</span>`}
+    <div class="section-head"><h3>Dónde hay lugar <span class="tsep">|</span> ${esc(mesTitulo(MES_RESERVA))}</h3></div>
+    <div class="leyenda"><span><i class="dot f-sigue"></i>Ya renovó (pagó la reserva)</span><span><i class="dot f-pend"></i>Todavía no confirmó</span><span><i class="dot f-nueva"></i>Nueva, arranca en febrero</span><span><i class="dot"></i>Lugar libre</span></div>
+    ${activos.length?`<div class="week">${[...new Set(activos.map(t=>t.dia_orden))].sort((a,b)=>a-b).map(o=>{const ts=activos.filter(t=>t.dia_orden===o); return `<div class="wday"><div class="wd">${esc(ts[0].dia)}</div>${ts.map(t=>{const c=cuposFeb(t), l=c.libres; return `<div class="wslot ${l===0?"full":l>=3?"ok":"warn"}"><span class="wh">${t.hora_desde} a ${t.hora_hasta} hs</span>${t.profe?`<span class="wp">${esc(t.profe)}</span>`:""}<div class="seats">${seatsFeb(c)}</div><span class="wl">${l===0?"Completo":l+" "+(l===1?"lugar libre":"lugares libres")}</span>${c.pend?`<span class="wp">${c.pend} sin confirmar</span>`:""}</div>`;}).join("")}</div>`;}).join("")}</div>`:`<span class="muted">No hay turnos activos.</span>`}
   </div>
   <div class="section">
     <div class="section-head"><h3>Turnos</h3><button class="btn sm" id="btnTurno">+ Nuevo turno</button></div>
@@ -535,20 +556,20 @@ function renderAula(){
   el.querySelectorAll("[data-turno-add]").forEach(x=>x.onclick=()=>dlgAgregarATurno(turnoById(+x.dataset.turnoAdd)));
 }
 function turnoCard(t){
-  const occ=ocupantes(t.id), max=t.cupo_max||CUPO_DEFAULT, free=max-occ.length;
-  const seats=Array.from({length:max},(_,i)=>{ const a=occ[i]; return `<span class="seat ${a?(a.estado==="reserva"?"res":"on"):""}"></span>`; }).join("");
+  const c=cuposFeb(t), max=c.max, free=c.libres, freeHoy=libres(t);
+  const seats=seatsFeb(c);
   return `<div class="card turno ${t.activo?"":"off"}">
     <div class="t-head">
       <div class="t-title"><b>${t.hora_desde} a ${t.hora_hasta} hs</b><span class="small muted">${esc(DIAS[t.dia_orden])}${t.nota?" · "+esc(t.nota):""}</span>${t.profe?`<span class="profe">Profe: ${esc(t.profe)}</span>`:""}</div>
       ${!t.activo?`<span class="pill">Inactivo</span>`: free<=0?`<span class="pill bad">Completo</span>`:`<span class="pill ${free>=3?"ok":"warn"}">${free} libre${free===1?"":"s"}</span>`}
       <button class="icon-btn" data-turno-edit="${t.id}" title="Editar turno" aria-label="Editar turno">✎</button>
     </div>
-    <div class="seats" aria-label="${occ.length} de ${max} ocupados">${seats}</div>
+    <div class="seats" aria-label="${c.occ.length} de ${max} ocupados en febrero">${seats}</div>
     <ul>
-      ${occ.map(a=>`<li data-alumna="${a.id}"><span class="n">${esc(a.nombre)}</span>${a.estado==="reserva"?`<span class="pill warn">Reserva</span>`:""}</li>`).join("")}
+      ${c.occ.map(({a,e})=>`<li data-alumna="${a.id}" class="f-${e}" title="${EST_FEB[e]}"><i class="dot f-${e}"></i><span class="n">${esc(a.nombre)}</span><span class="small fl">${EST_FEB[e]}</span></li>`).join("")}
       ${free>0&&t.activo?`<li class="libre">${free} ${free===1?"lugar libre":"lugares libres"}</li>`:""}
     </ul>
-    ${free>0&&t.activo?`<button class="btn sm" data-turno-add="${t.id}">+ Agregar alumna</button>`:""}
+    ${freeHoy>0&&t.activo?`<button class="btn sm" data-turno-add="${t.id}">+ Agregar alumna</button>`:""}
   </div>`;
 }
 async function darDeBaja(a){
@@ -852,7 +873,7 @@ function renderAdmin(){
         <div class="stat"><div class="lab">Gente nueva</div><div class="val num">${nuevas}</div></div>
       </div>
       ${filas.length?`<div class="scroll-x"><table class="list"><thead><tr><th>Nombre</th><th>Turno ${esc(mesResCorto)}</th><th>Modalidad</th><th class="r">Reserva</th><th>Cobrada</th><th class="r">Le queda en ${esc(mesResCorto)}</th></tr></thead><tbody>
-      ${filas.map(f=>`<tr><td><button class="linklike" data-ver="${f.a.id}"><b>${esc(f.a.nombre)}</b></button>${f.a.estado==="reserva"?` <span class="pill">Nueva</span>`:""}</td><td class="small">${esc(turnoDeReserva(f.ps[0])||"—")}</td><td>${esc(MODS.find(x=>x[0]===f.mod)[1])}</td><td class="r num">${money(f.tot)}</td><td class="small">${f.ps.map(p=>`${esc(String(p.fecha).slice(8,10)+"/"+String(p.fecha).slice(5,7))} · ${p.medio==="Efectivo"?"💵":p.medio==="Transferencia"?"🏦":esc(p.medio||"")}`).join("<br>")}</td><td class="r num">${money(Math.max(0,PRECIOS_NUEVAS[f.mod]-f.tot))}</td></tr>`).join("")}
+      ${filas.map(f=>`<tr><td><button class="linklike" data-ver="${f.a.id}"><b>${esc(f.a.nombre)}</b></button>${f.a.estado==="reserva"?` <span class="pill nueva">Nueva</span>`:` <span class="pill ok">Sigue</span>`}</td><td class="small">${esc(turnoDeReserva(f.ps[0])||"—")}</td><td>${esc(MODS.find(x=>x[0]===f.mod)[1])}</td><td class="r num">${money(f.tot)}</td><td class="small">${f.ps.map(p=>`${esc(String(p.fecha).slice(8,10)+"/"+String(p.fecha).slice(5,7))} · ${p.medio==="Efectivo"?"💵":p.medio==="Transferencia"?"🏦":esc(p.medio||"")}`).join("<br>")}</td><td class="r num">${money(Math.max(0,PRECIOS_NUEVAS[f.mod]-f.tot))}</td></tr>`).join("")}
       </tbody></table></div>`:`<div class="empty">Todavía no hay reservas para ${esc(mesResTxt)}.</div>`}
     </div></div>`; })()}
 
@@ -1027,7 +1048,8 @@ function dlgReservaFeb(a){
   const ts=D.turnos.filter(t=>t.activo).sort(ordTurno), mio=a?turnosDe(a.id)[0]:null;
   const mod0=a && /2 veces/.test(a.modalidad||"")?"2 veces por semana":"1 vez por semana";
   const f=openDialog({title:nueva?`Nueva reserva · ${mesTxt}`:`Reserva de ${a.nombre} · ${mesTxt}`, body:`
-    ${nueva?`<div class="row"><label class="f"><span>Nombre y apellido</span><input name="nombre" required></label><label class="f"><span>WhatsApp</span><input name="whatsapp" inputmode="tel"></label></div>`:""}
+    ${nueva?`<label class="f"><span>¿Quién reserva?</span><select name="quien"><option value="">Persona nueva (empieza en febrero)</option><optgroup label="Alumna actual que sigue">${D.alumnas.filter(x=>x.estado==="activa" && !reservasDe(x,MES_RESERVA).length).sort((x,y)=>x.nombre.localeCompare(y.nombre)).map(x=>`<option value="${x.id}">${esc(x.nombre)}</option>`).join("")}</optgroup></select></label>
+    <div class="row" id="resNueva"><label class="f"><span>Nombre y apellido</span><input name="nombre"></label><label class="f"><span>WhatsApp</span><input name="whatsapp" inputmode="tel"></label></div>`:""}
     <label class="f"><span>¿Cómo viene en ${esc(mesTxt.split(" ")[0].toLowerCase())}?</span><select name="mod">${["1 vez por semana","2 veces por semana"].map(v=>`<option value="${v}" ${v===mod0?"selected":""}>${MODS.find(x=>x[0]===v)[1]} · ${money(PRECIOS_NUEVAS[v])} por mes</option>`).join("")}</select></label>
     <label class="f"><span>Turno</span><select name="turno"><option value="">A definir</option>${ts.map(t=>`<option value="${t.id}" ${mio&&mio.id===t.id?"selected":""}>${esc(turnoCorto(t))}${mio&&mio.id===t.id?" (el mismo)":""}</option>`).join("")}</select></label>
     <div class="row"><label class="f"><span>Medio de pago</span><select name="medio"><option>Transferencia</option><option>Efectivo</option></select></label>
@@ -1039,12 +1061,17 @@ function dlgReservaFeb(a){
   const upd=()=>{ const mod=f.mod.value, v=num(f.monto.value)||0; $("#resQueda",f).innerHTML=`${esc(mesTxt.split(" ")[0])}: cuota ${money(PRECIOS_NUEVAS[mod])} − reserva ${money(v)} = <b>le quedan ${money(Math.max(0,PRECIOS_NUEVAS[mod]-v))}</b>`; $("#resEmo",f).textContent=f.medio.value==="Efectivo"?"💵":"🏦"; };
   f.monto.oninput=()=>{ tocado=true; upd(); }; f.medio.onchange=upd;
   f.mod.onchange=()=>{ if(!tocado) f.monto.value=RESERVA_MONTO[f.mod.value].toLocaleString("es-AR"); upd(); }; upd();
+  if(f.quien) f.quien.onchange=()=>{ const x=alumnaById(+f.quien.value); $("#resNueva",f).classList.toggle("hidden",!!x);
+    if(x){ const t0=turnosDe(x.id)[0]; f.turno.value=t0?String(t0.id):""; f.mod.value=/2 veces/.test(x.modalidad||"")?"2 veces por semana":"1 vez por semana"; f.mod.onchange(); } };
   f.onsubmit=async e=>{ e.preventDefault(); if(e.submitter && e.submitter.value==="cancel"){ closeDialog(); return; }
     const monto=num(f.monto.value), mod=f.mod.value, t=ts.find(x=>x.id===+f.turno.value);
     if(!monto){ toast("Poné el monto de la reserva", true); return; }
     try{
       let al=a;
-      if(nueva){ const nom=f.nombre.value.trim(); if(!nom){ toast("Poné el nombre", true); return; }
+      if(nueva && f.quien && f.quien.value) al=alumnaById(+f.quien.value);
+      else if(nueva){ const nom=f.nombre.value.trim(); if(!nom){ toast("Poné el nombre o elegí la alumna", true); return; }
+        const dup=D.alumnas.find(x=>x.estado!=="baja" && x.nombre.trim().toLowerCase()===nom.toLowerCase());
+        if(dup && !confirm(`Ya hay una alumna llamada ${dup.nombre}. Si es ella, cancelá y elegila en "¿Quién reserva?". ¿Crear una persona nueva igual?`)) return;
         [al]=await run(sb.from("alumnas").insert({nombre:nom, whatsapp:f.whatsapp.value||null, estado:"reserva", modalidad:mod, precio_mensual:PRECIOS_NUEVAS[mod]}).select()); }
       await run(sb.from("pagos").insert({alumna_id:al.id, mes:MES_RESERVA, fecha:f.fecha.value||hoy(), monto, medio:f.medio.value, concepto:"reserva", nota:`Reserva ${mesTxt.toLowerCase()} · ${MODS.find(x=>x[0]===mod)[1]} · ${t?turnoCorto(t):"Turno a definir"}`}));
       closeDialog(); toast(`Reserva de ${al.nombre.split(" ")[0]} anotada: ${money(monto)}`); refresh();
