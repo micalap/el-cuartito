@@ -452,7 +452,7 @@ function pagosDeMes(m){ return D.pagos.filter(p=>(p.concepto==="deuda"||esAdelan
 function precioOpcion(a,mod,m){ if(mod==="Por clase") return valorClase(); if(mod===a.modalidad) return cuotaMes(a,m); const f=cuotaFija(m); if(f) return /2 veces/.test(mod)?f*2:f; return PRECIOS_NUEVAS[mod]??Number(a.precio_mensual||0); }
 function deudaPrev(a,m){ if(esPorClase(a)) return 0; const pv=mesMas(m,-1); if(param(`sin_deuda_${pv}_alumna_${a.id}`)) return 0; if(!D.pagos.some(p=>p.mes===pv && p.concepto==='cuota')) return 0;
   const [y,mo]=pv.split("-").map(Number), fin=`${pv}-${String(new Date(y,mo,0).getDate()).padStart(2,"0")}`; if(a.fecha_alta && a.fecha_alta>fin) return 0;
-  const ps=D.pagos.filter(p=>p.alumna_id===a.id && p.concepto!=="reserva"); const pag=ps.filter(p=>p.mes===pv).reduce((s,p)=>s+Number(p.monto),0);
+  const ps=D.pagos.filter(p=>p.alumna_id===a.id && (p.concepto!=="reserva" || esAdelanto(p))); const pag=ps.filter(p=>p.mes===pv).reduce((s,p)=>s+Number(p.monto),0);
   if(!pag && !ps.some(p=>p.mes<pv)) return 0; return Math.max(0, cuotaMes(a,pv)-pag); }
 
 // ====== Auth ======
@@ -1013,7 +1013,7 @@ function renderAdmin(){
   };
 }
 function dlgPago(a, m){
-  const ya=D.pagos.filter(p=>p.alumna_id===a.id && p.mes===m && p.concepto!=="reserva").reduce((s,p)=>s+Number(p.monto),0);
+  const ya=D.pagos.filter(p=>p.alumna_id===a.id && p.mes===m && (p.concepto!=="reserva" || esAdelanto(p))).reduce((s,p)=>s+Number(p.monto),0);
   const sugerido=Math.max(0,cuotaMes(a,m)-ya)||"";
   const f=openDialog({title:"Pago de "+a.nombre, body:`
     ${ya?`<p class="small muted" style="margin:0">Ya pagó ${money(ya)} de ${money(cuotaMes(a,m))} este mes.</p>`:""}
